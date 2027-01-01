@@ -5587,7 +5587,13 @@ function pathTo(X,Y,H,doorAngle=door){
     let k=(Math.round(a/step)+200)*400+Math.round(b/step)+(p.h>2.7?200000:0)
     let o=seen.get(k);if(o&&(o.done||o.g<=g))continue
     let h=floorAt(a,b,p.h,doorAngle);if(h==null)continue
-    if(floorAt((a+p.u)*.5,(b+p.v)*.5,p.h,doorAngle)==null)continue
+    // Check the same short increments as manual walking around the newel.
+    // A diagonal can clip the rounded corner before reaching the midpoint.
+    let open=true
+    for(let k=1;k<8;k++){
+     if(floorAt(p.u+(a-p.u)*k/8,p.v+(b-p.v)*k/8,p.h,doorAngle)==null){open=false;break}
+    }
+    if(!open)continue
     let v={u:a,v:b,h,g,f:g+1.42*score(a,b,h),prev:p}
     if(o)o.done=true;seen.set(k,v);push(v)
   }
