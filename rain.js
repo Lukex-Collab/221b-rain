@@ -4387,7 +4387,7 @@ async function getAsset(name){
  for(let i=0;i<3;i++){
    const controller=new AbortController(),stop=setTimeout(()=>controller.abort(),24000)
    try{
-    const initial=i===0&&window.earlyRain?.[name];const res=initial?await initial:await fetch(url,{signal:controller.signal})
+    const initial=i===0&&window.earlyRain?.[name];const res=initial?await initial:await window.fetchRain(url,controller.signal)
     if(!res)throw Error('Connection lost')
     if(!res.ok){const e=Error(name+' HTTP '+res.status);e.fatal=res.status>=400&&res.status<500&&![408,429].includes(res.status);throw e}
     const b=await res.arrayBuffer()
