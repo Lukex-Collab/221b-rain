@@ -5854,9 +5854,9 @@ function viewTick(dt){
   cam.lookAt(h.x-2*Math.cos(h.yaw),h.y-1,h.z+2*Math.sin(h.yaw))
  }else{
   if(!first){
-   offset=.9
+   offset=.9*clamp(cam.aspect,.5,1)
    for(let i=.22;i<3.24;i+=.1){
-    const a=x-m*i+n*i*.278,b=y-n*i-m*i*.278
+    const a=x-m*i+n*i*offset/3.24,b=y-n*i-m*i*offset/3.24
     if(b>-.14||b< -13.75||walls.some(w=>w[1]<-.3&&w[2]+w[5]/2>1.42&&hit(a,b,.92,w))){d=i-.14;break}
    }
    if(d<1.32)first=true
@@ -6050,7 +6050,7 @@ function notebook(tab=0){
 }
 function photograph(){
  renderer.render(scene,cam)
- let c=document.createElement('canvas');c.width=Math.min(1200,canvas.width);c.height=Math.round(c.width*canvas.height/canvas.width);c.getContext('2d').drawImage(canvas,0,0,c.width,c.height)
+ let c=document.createElement('canvas');c.width=Math.max(1,Math.round(canvas.width*Math.min(1,1200/Math.max(canvas.width,canvas.height))));c.height=Math.round(c.width*canvas.height/canvas.width);c.getContext('2d').drawImage(canvas,0,0,c.width,c.height)
  photos.unshift({name:area(),stamp:Date.now(),url:c.toDataURL('image/jpeg',.82)});photos.length=Math.min(8,photos.length)
  try{localStorage.setItem(albumKey,JSON.stringify(photos));notify('已存入侦探笔记 · 照片')}catch{notify('照片已暂存，请在离开之前保存')}
  $('flash').animate([{opacity:'.65'},{opacity:'0'}],{duration:280});fx('note')
@@ -6114,12 +6114,13 @@ canvas.onpointermove=e=>{
  let a=e.clientX-drag.x,b=e.clientY-drag.y
  drag.total+=Math.abs(a)+Math.abs(b);drag.x=e.clientX;drag.y=e.clientY
  if(drag.total>4){aiming=true;const speed=e.pointerType==='touch'?1.97:2.32
-   yaw-=a*speed/innerHeight;pitch=clamp(pitch+b*speed*.74/innerHeight,-1.31,1.23)}
+   const span=Math.min(innerHeight,innerWidth*1.21)
+   yaw-=a*speed/span;pitch=clamp(pitch+b*speed*.74/span,-1.31,1.23)}
 }
 canvas.onpointerup=e=>{if(drag&&drag.id===e.pointerId&&drag.total<7&&!vehicle&&!auto)pick(e.clientX,e.clientY)}
 canvas.onpointercancel=canvas.onlostpointercapture=e=>{if(drag?.id===e.pointerId){drag=null;aiming=false}}
 canvas.oncontextmenu=e=>e.preventDefault()
-window.addEventListener('resize',resetPad)
+window.addEventListener('blur',resetPad)
 window.addEventListener('pagehide',resetPad)
 
 ;
@@ -6238,13 +6239,36 @@ $('eye').onclick=()=>{
 }
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('可通过浏览器的全屏选项展开')}} 
 if(!document.fullscreenEnabled)$('full').hidden=true
+let fittedWidth=0,fittedHeight=0,fitFrame=0,settleFit
 function fit(){
- let a=innerWidth,b=innerHeight,ratio=Math.min(devicePixelRatio,Math.sqrt(1500000/(a*b)),1.62)*quality
- renderer.setSize(Math.round(a*ratio),Math.round(b*ratio),false)
- cam.aspect=a/b;cam.fov=cam.aspect>2.07?59:66;cam.updateProjectionMatrix();detail?.render()
+ const a=canvas.clientWidth||innerWidth,b=canvas.clientHeight||innerHeight
+ if(a<2||b<2)return
+ if(fittedWidth&&((fittedWidth<fittedHeight)!==(a<b)||Math.abs(a-fittedWidth)>28))resetPad()
+ fittedWidth=a;fittedHeight=b
+ let ratio=Math.min(devicePixelRatio||1,Math.sqrt(1500000/(a*b)),1.62)*quality
+ const w=Math.round(a*ratio),h=Math.round(b*ratio)
+ if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
+ cam.aspect=a/b
+ // Widen vertical FOV on narrow phones without distorting the projection.
+ cam.fov=cam.aspect>2.07?59:66+24*clamp((1.1-cam.aspect)/.65,0,1)
+ cam.updateProjectionMatrix();detail?.render()
 }
-window.addEventListener('resize',fit);fit()
-window.addEventListener('blur',resetPad)
+function queueFit(){
+ if(!fitFrame)fitFrame=requestAnimationFrame(()=>{fitFrame=0;fit()})
+}
+function orientView(){
+ resetPad();queueFit()
+ clearTimeout(settleFit);settleFit=setTimeout(queueFit,270)
+}
+window.addEventListener('resize',queueFit)
+window.visualViewport?.addEventListener('resize',queueFit)
+window.addEventListener('pageshow',orientView)
+window.addEventListener('orientationchange',orientView)
+window.screen.orientation?.addEventListener?.('change',orientView)
+document.addEventListener('fullscreenchange',orientView)
+if(window.ResizeObserver)new ResizeObserver(queueFit).observe(canvas)
+fit()
+
 document.addEventListener('visibilitychange',()=>{resetPad();last=performance.now();if(soundOn)document.hidden?audio.suspend():audio.resume()})
 function maskScene(){
  let outside=!!vehicle||y<.31,upper=!vehicle&&heightHint>1.55,atDoor=!vehicle&&heightHint<2.3&&y>-3
@@ -6295,7 +6319,7 @@ async function prewarmRooms(){
 }
 function frame(now){
  requestAnimationFrame(frame)
- if(panelOpen()||document.hidden||innerWidth<innerHeight&&innerWidth<901){last=now;return}
+ if(panelOpen()||document.hidden){last=now;return}
  let elapsed=now-last;last=now
  const dt=clamp(elapsed/1000,.001,.056)
  gameTime+=dt;padTick(dt)
