@@ -1,0 +1,156 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover, user-scalable=no">
+<meta name="theme-color" content="#091521"><meta name="apple-mobile-web-app-capable" content="yes">
+<title>221B 雨夜 · 贝克街</title>
+<link rel="icon" href="data:image/svg+xml;base64,PHN2ZyB4bWxucz0iaHR0cDovL3d3dy53My5vcmcvMjAwMC9zdmciIHZpZXdCb3g9IjAgMCA4MCA4MCI+PHJlY3Qgd2lkdGg9IjgwIiBoZWlnaHQ9IjgwIiByeD0iMTgiIGZpbGw9IiMxMTFkMjkiLz48ZyBmaWxsPSJub25lIiBzdHJva2U9IiNmYWRhOWIiIHN0cm9rZS13aWR0aD0iNiI+PGNpcmNsZSBjeD0iMzQiIGN5PSIzMyIgcj0iMTgiLz48cGF0aCBzdHJva2UtbGluZWNhcD0icm91bmQiIGQ9Im00OCA0NyAxNSAxNiIvPjwvZz48L3N2Zz4="><style>*{box-sizing:border-box;-webkit-tap-highlight-color:transparent;user-select:none;-webkit-user-select:none}
+:root{color-scheme:dark;--gold:#f1ce8f;--white:#f7f0de;--ink:#101d29;--side:max(3vw,env(safe-area-inset-left),env(safe-area-inset-right));--bottom:max(6vh,env(safe-area-inset-bottom));--unit:clamp(40px,6.15vh,54px)}
+[hidden]{display:none!important}
+html,body,#view,#shade,#game,#modal,#loading,#turn,#flash{position:fixed;margin:0;inset:0;width:100%;height:100%;overflow:hidden}
+html,body{touch-action:none;overscroll-behavior:none;background:#09131f;color:var(--white);font:16px/1.55 'PingFang SC','Microsoft YaHei',system-ui,sans-serif}
+#view{display:block;touch-action:none;cursor:grab}#view:active{cursor:grabbing}
+#shade{background:radial-gradient(ellipse at 50% 46%,transparent 54%,#01071545),linear-gradient(#030b1a88,transparent 19%,transparent 69%,#040b16aa);pointer-events:none}
+#game{pointer-events:none}
+button{appearance:none;display:inline-flex;align-items:center;justify-content:center;gap:9px;cursor:pointer;font:inherit;color:inherit;background:#0a1421ae;box-shadow:0 2px 9px #030a1640,inset 0 0 12px #778e9d0e;border:1px solid #e5decb73;border-radius:100px;padding:0;pointer-events:auto;touch-action:manipulation;transition:background .15s,transform .12s}
+button:active{transform:scale(.94)}button:disabled{opacity:.55;cursor:default}
+@media(hover:hover){button:hover{background:#33404cdf;border-color:var(--gold)}}
+svg{height:1.55em;width:1.55em;stroke:currentColor;stroke-width:1.55;stroke-linejoin:round;stroke-linecap:round;fill:none;flex:none}
+#brand{position:absolute;left:var(--side);top:4.8vh;text-shadow:0 2px 9px #000a}
+#brand div{font:600 clamp(19px,3.8vh,31px)/1.07 'Songti SC',SimSun,serif;letter-spacing:.1em}
+#brand i,h1{font:normal 500 1.24em/1 Georgia,'Times New Roman',serif;color:var(--gold);letter-spacing:.02em}
+#brand small{display:flex;align-items:center;gap:9px;color:#f2e5cf;font-size:clamp(12px,1.83vh,15px);letter-spacing:.13em;margin-top:7px}
+#brand small:before{content:'';display:block;height:1px;width:27px;background:var(--gold)}
+#tools{position:absolute;right:var(--side);top:4.6vh;display:flex;gap:clamp(7px,1vw,16px)}
+#tools button,#special button,#route,#close{width:var(--unit);height:var(--unit);font-size:calc(.32 * var(--unit))}
+#tools button.on,#special button.on{color:#ffc56d;border-color:#ffbe62;background:#372514cc}
+#pad{width:clamp(105px,20.8vh,166px);aspect-ratio:1;position:absolute;left:calc(var(--side) + 1.5vw);bottom:var(--bottom);border-radius:100%;background:radial-gradient(closest-side,#131e2c1c,#0a162972 90%,#d3e5ff2e 91%,#05102161 93%);border:1px solid #fff9e497;box-shadow:0 0 0 5px #0d121927;touch-action:none;pointer-events:auto;cursor:move}
+#pad b{position:absolute;inset:8%;border-radius:100%;background:repeating-conic-gradient(from -2deg,#f5ddad 0deg 4deg,transparent 4deg 90deg);mask:radial-gradient(closest-side,transparent 84%,#000 86%)}
+#stick{position:absolute;inset:29%;pointer-events:none;border-radius:50%;background:radial-gradient(circle at 40% 25%,#fff9eab5,#ede1d661);box-shadow:inset 0 0 9px #fff4,0 3px 13px #0813227a;border:1px solid #fff6e4c2}
+#actions{position:absolute;right:calc(var(--side) + 1vw);bottom:calc(var(--bottom) + 1.2vh);display:flex;align-items:center;gap:clamp(14px,2vw,30px)}
+#special{position:absolute;bottom:calc(100% + 15px);right:0;display:flex;gap:12px}
+#route{width:calc(1.24 * var(--unit));height:calc(1.24 * var(--unit));font-size:calc(.42 * var(--unit));color:var(--gold)}
+#use{position:relative;width:calc(1.92 * var(--unit));height:calc(1.92 * var(--unit));flex-direction:column;gap:4px;line-height:1.2;letter-spacing:.05em;background:radial-gradient(circle at 48% 24%,#fceaca,#dbb16b);color:#2e2118;font-weight:600;font-size:clamp(14px,1.97vh,16px);border-color:#fff4cc;box-shadow:0 4px 15px #0006}
+#use svg{height:2.08em;width:2.08em;stroke-width:1.5}
+#use:after{content:'';position:absolute;inset:-6px;border:1px solid #ffdfa175;border-radius:50%}
+#guide,#notice{position:absolute;text-align:center;font-size:clamp(12px,1.95vh,16px);text-shadow:0 1px 5px #000;letter-spacing:.06em;left:50%;transform:translateX(-50%);width:max-content;max-width:43%;bottom:7.6vh;color:#fff4df}
+#notice{bottom:auto;top:14%;background:#081521df;padding:8px 18px;border-radius:7px;border:1px solid #ffe0a141;pointer-events:none;z-index:8}
+#flash{background:white;pointer-events:none;opacity:0}
+#modal{background:#050c17a8;display:grid;place-items:center;touch-action:pan-y}
+#sheet{pointer-events:auto;width:min(720px,88vw);max-height:89vh;display:flex;flex-direction:column;overflow:hidden;color:#e5e1d7;background:linear-gradient(132deg,#23303bf7,#0b1825fa 69%);border:1px solid #e2c58c80;border-radius:16px;box-shadow:0 18px 80px #0009}
+.heading{display:flex;justify-content:space-between;align-items:center;border-bottom:1px solid #fff1d029;margin:0 25px;padding:14px 0}
+h2{margin:0;font:600 clamp(20px,3.7vh,28px)/1.2 'Songti SC',SimSun,serif;letter-spacing:.1em;color:var(--gold)}
+#close{border:0;background:none;box-shadow:none;width:39px;height:39px}
+#content{padding:18px 25px 23px;overflow:auto;touch-action:pan-y;overscroll-behavior:contain}
+.grid{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.grid button,.entry{border:1px solid #e5d5b333;border-radius:9px;min-height:58px;text-align:left;padding:11px 16px;justify-content:flex-start;gap:15px}
+.grid svg{color:var(--gold);width:26px;height:26px}
+small,.sub{font-size:13px;color:#b6c4cd;display:block;letter-spacing:.02em}
+#content p{margin:0 0 14px}
+#content h3{font-size:16px;color:var(--gold);margin:0 0 8px}
+.buttons{display:flex;flex-wrap:wrap;gap:8px;margin:10px 0 0}
+.buttons button{border-color:#cfbe9745;padding:8px 16px;min-height:41px;font-size:14px}
+.buttons button.chosen,.buttons button.primary{color:#1f2530;background:var(--gold);font-weight:600}
+.tabs{margin:0 0 14px}
+.entry{margin-top:9px;background:#0002}
+.inspect{display:grid;grid-template-columns:43% 1fr;gap:20px}
+#lens{width:100%;height:clamp(156px,40vh,295px);touch-action:none;cursor:grab;display:block;border-radius:9px;background:radial-gradient(#516173,#1b2531);border:1px solid #fff2}
+.album{display:grid;grid-template-columns:1fr 1fr;gap:10px}
+.album img{display:block;width:100%;border-radius:6px}
+#loading,#turn{display:grid;place-items:center;text-align:center;background:radial-gradient(ellipse at 50% 106%,#1c3447,#09111d 82%)}
+#loading span{font:12px Georgia;letter-spacing:.3em;color:#e1d5b9}
+#loading h1{font-size:clamp(38px,10vh,90px);margin:20px 0 32px}
+#loading em{font:500 .8em 'Songti SC',SimSun,serif;color:var(--white)}
+#loadText{color:#c5ccd2;font-size:14px;letter-spacing:.14em}
+.rail{width:100%;height:2px;background:#fff2}.rail i{display:block;height:100%;width:12%;background:var(--gold);transition:width .32s}
+#turn{display:none;align-content:center;gap:12px;z-index:12}
+.mobile{width:63px;height:35px;border:2px solid var(--gold);border-radius:7px;margin-bottom:23px;transform:rotate(-12deg)}
+#turn span{font-size:14px;color:#bcc6cd}
+@media(orientation:portrait) and (max-width:900px){#turn{display:grid}}
+@media(max-height:510px){
+:root{--bottom:max(6.5vh,env(safe-area-inset-bottom))}
+body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px)}
+#actions{right:calc(var(--side) + 1vw);gap:16px}
+#guide{font-size:13px;max-width:40%;bottom:7vh}
+#use{width:72px;height:72px}
+.heading{padding:5px 0;margin:0 17px}#content{padding:10px 17px}.grid{gap:6px}#content p.sub{margin-bottom:8px}.grid button{padding:7px 11px;min-height:43px;gap:11px}
+.buttons{gap:7px}.buttons button{padding:5px 12px;min-height:36px}
+#sheet{width:min(79vw,670px);max-height:91vh}
+#tools{gap:7px}#notice{top:19%}.inspect{gap:12px;grid-template-columns:37% 1fr}
+}
+@media(max-width:720px){#sheet{width:90vw}.grid small{font-size:12px}#guide{max-width:36%}#tools button{width:37px;height:37px}}
+
+#retry{min-height:42px;min-width:136px;padding:0 20px;color:var(--gold)}
+@media(pointer:coarse) and (orientation:landscape){
+ #pad{width:clamp(102px,28.8vh,154px);bottom:max(6.8vh,env(safe-area-inset-bottom))}
+ #pad.engaged{border-color:#ffe0a5;box-shadow:0 0 0 5px #0b151951,0 0 24px #ffc4732a}
+ #pad.engaged #stick{background:radial-gradient(circle at 38% 25%,#fff4d6db,#cf995899)}
+ #stick{will-change:transform}
+ #special button{width:44px;height:44px;touch-action:none}
+ #guide{pointer-events:none}
+ #guide,#notice{line-height:1.5}
+}
+</style>
+<script>window.startGroups={"first":[191450,"9c8f7403bf5950b"],"street":[725939,"a484d0e8f71eb4b"],"fleet":[843493,"03513db3e20df73"]};
+// Start first-frame downloads while the renderer script is still in transit.
+;(function(){
+ if(window.__included)return
+ window.earlyRain={}
+ window.rainCache=(async()=>{
+   try{if(window.isSecureContext&&'caches' in window)return await caches.open('rain-221b-static-1')}catch{}
+   return null
+ })()
+ for(const [k,[length,revision]] of Object.entries(window.startGroups)){
+  const url='blocks/'+k+'.bin?v='+revision
+  window.earlyRain[k]=(async()=>{
+   const cache=await window.rainCache
+   if(cache)try{if(await cache.match(url))return null}catch{}
+   const signal=new AbortController(),id=setTimeout(()=>signal.abort(),22000)
+   try{
+    const res=await fetch(url,{signal:signal.signal})
+    if(!res.ok)return res
+    const b=await res.arrayBuffer();return b.byteLength===length?new Response(b):null
+   }catch{return null}finally{clearTimeout(id)}
+  })()
+ }
+})()</script>
+</head><body>
+<canvas id="view" aria-label="贝克街实时三维场景"></canvas>
+<div id="shade"></div>
+<main id="game" hidden>
+ <div id="brand"><div><i>221B</i> 雨夜</div><small id="place">伦敦 · 贝克街</small></div>
+ <div id="tools">
+  <button id="book" title="侦探笔记" data-icon="book"></button>
+  <button id="photo" title="拍照" data-icon="camera"></button>
+  <button id="eye" title="切换视角" data-icon="eye"></button>
+  <button id="sound" title="开启声音" data-icon="mute"></button>
+  <button id="full" title="全屏" data-icon="full"></button>
+ </div>
+ <div id="pad" aria-label="移动摇杆"><b></b><div id="stick"></div></div>
+ <div id="actions"><div id="special"></div><button id="route" title="目的地" data-icon="compass"></button><button id="use"></button></div>
+ <div id="guide"></div>
+</main>
+<div id="modal" hidden><section id="sheet"><div class="heading"><h2 id="heading"></h2><button id="close" title="关闭" data-icon="close"></button></div><div id="content"></div></section></div>
+<div id="notice" hidden></div><div id="flash"></div>
+<div id="loading"><div><span>BAKER STREET &nbsp; · &nbsp; LONDON</span><h1>221B <em>雨夜</em></h1><div class="rail"><i id="progress"></i></div><p id="loadText">点亮贝克街的路灯</p><button hidden id="retry">重新进入</button></div></div>
+<div id="turn"><div class="mobile"></div><strong>请横屏探索贝克街</strong><span>旋转手机后即可继续</span></div>
+<script>function loadError(message){
+ const cover=document.getElementById('loading')
+ if(!cover)return
+ const b=document.getElementById('retry')
+ cover.hidden=false
+ document.getElementById('loadText').textContent=message
+ b.hidden=false
+ b.onclick=()=>location.reload()
+}
+window.addEventListener('error',e=>{
+ if(!document.getElementById('loading').hidden&&e.message)loadError('游戏未启动，请用支持 WebGL 2 的系统浏览器重试')
+})
+document.getElementById('view').addEventListener('webglcontextlost',e=>{
+ e.preventDefault()
+ loadError('图形上下文已中断，请重新进入游戏')
+})
+setTimeout(()=>{if(!document.getElementById('loading').hidden)document.getElementById('retry').hidden=false},30000)
+document.getElementById('retry').onclick=()=>location.reload()
+</script>
+<script src="rain.js?v=8549dbb686ad6ec" onerror="loadError('网络连接中断，请重试')"></script>
+</body></html>
