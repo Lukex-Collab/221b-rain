@@ -103,7 +103,7 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
  const a='https://221b-rain-london.netlify.app/', b='https://lukex-collab.github.io/221b-rain/'
  const here=new URL('./',location.href).href
  const mirror=here===b?a:location.protocol==='https:'?b:''
- const digests={"blocks/first.bin?v=9c8f7403bf5950b":"sha256-nI90A79ZULG244h0sbmnQjSforQLFng2/xKI1IG5CXQ=","blocks/fleet.bin?v=03513db3e20df73":"sha256-A1E9s+IN9zjY+AgtEaRwXjr3b7BCYomkqKljKG7SIFM=","blocks/house.bin?v=c3c11abb60c52d4":"sha256-w8Eau2DFLUYDXpQGvKSuQI+a8/UTyHU9CtuA7jeOfwM=","blocks/interior.bin?v=ba1cb6c6cefab1b":"sha256-uhy2xs76sbKw+AIE4JIxFxiq6a2tKrQ6ONokmq/y41c=","blocks/lab.bin?v=33d72e6811b0c8b":"sha256-M9cuaBGwyLAmXkoZkTvJbOOsiKXAxw6rT+kAzs5R6rE=","blocks/occlusion.bin?v=491f83e8457073f":"sha256-SR+D6EVwc/kdYyj700jw7jSMbONU8h25yR16b4yOLDc=","blocks/opposite.bin?v=74d82b771b11815":"sha256-dNgrdxsRgVQ/RXY4ZlbbWu0FusL+57PHi34962R8WNI=","blocks/parlour.bin?v=8354885323abdc3":"sha256-g1SIUyOr3DZc0EpH/iLNPBskj1QzyK47wM6HB2bV+dQ=","blocks/paving.bin?v=1b740ba0cb98c73":"sha256-G3QLoMuYxzYiTKx8XlafHbXK5UqmbuHFGbO76Evhwng=","blocks/street.bin?v=a484d0e8f71eb4b":"sha256-pITQ6PcetLyopYTQJoqEadeqs3CZMXye6h3NUXsHhac=","blocks/taxi.bin?v=1a96349134f3c61":"sha256-GpY0kTTzxhUCs4Qf1g1Aj0ILDpWPPXsZFJCCSxWx06w=","blocks/town.bin?v=e115ea6bfd28198":"sha256-4RXqa/0oGYlK3SmSAUqZ5zR6DA+jXAFtXA11It+Ar8Q=","blocks/trees.bin?v=e5455febdad7758":"sha256-5UVf69rXdYP5ili14SJV19K0jQ6GNHY5RX8Vd2Np3ng=","rain.js?v=be2d0c736cad416":"sha256-vi0Mc2ytQWKiXTUrdNASdu1pct4AGx8Y70TrIXGZWPc="}
+ const digests={"blocks/first.bin?v=9c8f7403bf5950b":"sha256-nI90A79ZULG244h0sbmnQjSforQLFng2/xKI1IG5CXQ=","blocks/fleet.bin?v=03513db3e20df73":"sha256-A1E9s+IN9zjY+AgtEaRwXjr3b7BCYomkqKljKG7SIFM=","blocks/house.bin?v=c3c11abb60c52d4":"sha256-w8Eau2DFLUYDXpQGvKSuQI+a8/UTyHU9CtuA7jeOfwM=","blocks/interior.bin?v=ba1cb6c6cefab1b":"sha256-uhy2xs76sbKw+AIE4JIxFxiq6a2tKrQ6ONokmq/y41c=","blocks/lab.bin?v=33d72e6811b0c8b":"sha256-M9cuaBGwyLAmXkoZkTvJbOOsiKXAxw6rT+kAzs5R6rE=","blocks/occlusion.bin?v=491f83e8457073f":"sha256-SR+D6EVwc/kdYyj700jw7jSMbONU8h25yR16b4yOLDc=","blocks/opposite.bin?v=74d82b771b11815":"sha256-dNgrdxsRgVQ/RXY4ZlbbWu0FusL+57PHi34962R8WNI=","blocks/parlour.bin?v=8354885323abdc3":"sha256-g1SIUyOr3DZc0EpH/iLNPBskj1QzyK47wM6HB2bV+dQ=","blocks/paving.bin?v=1b740ba0cb98c73":"sha256-G3QLoMuYxzYiTKx8XlafHbXK5UqmbuHFGbO76Evhwng=","blocks/street.bin?v=a484d0e8f71eb4b":"sha256-pITQ6PcetLyopYTQJoqEadeqs3CZMXye6h3NUXsHhac=","blocks/taxi.bin?v=1a96349134f3c61":"sha256-GpY0kTTzxhUCs4Qf1g1Aj0ILDpWPPXsZFJCCSxWx06w=","blocks/town.bin?v=e115ea6bfd28198":"sha256-4RXqa/0oGYlK3SmSAUqZ5zR6DA+jXAFtXA11It+Ar8Q=","blocks/trees.bin?v=e5455febdad7758":"sha256-5UVf69rXdYP5ili14SJV19K0jQ6GNHY5RX8Vd2Np3ng=","rain.js?v=ae3643b9168759e":"sha256-rjZDuRaHWeR6hfCtOIjFRfdj8cdDOX134hWrsMQ+Cm4="}
  window.fetchRain=async function(path,outer){
   if(!mirror||!Object.hasOwnProperty.call(digests,path))return fetch(path,{signal:outer,integrity:digests[path]})
   let timer,controllers=[],done=false
@@ -135,7 +135,7 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
  window.rainMirror=mirror
 })()
 
-;window.rainEntryHash="sha256-vi0Mc2ytQWKiXTUrdNASdu1pct4AGx8Y70TrIXGZWPc=";
+;window.rainEntryHash="sha256-rjZDuRaHWeR6hfCtOIjFRfdj8cdDOX134hWrsMQ+Cm4=";
 // Start first-frame downloads while the renderer script is still in transit.
 ;(function(){
  if(window.__included)return
@@ -199,7 +199,7 @@ document.getElementById('retry').onclick=()=>location.reload()
 
 if(window.rainMirror){const a=document.createElement('a');a.textContent='改用备用入口';a.href=window.rainMirror;a.rel='noreferrer';a.style.cssText='display:block;margin:1em auto;color:#f4d49a;font-size:15px;text-decoration:underline;pointer-events:auto';const show=()=>{if(!document.getElementById('loading').hidden)document.getElementById('retry').parentElement.append(a)};setTimeout(show,8500);new MutationObserver(show).observe(document.getElementById('retry'),{attributes:true,attributeFilter:['hidden']})}</script>
 <script>;(async function startRain(){
- const path='rain.js?v=be2d0c736cad416', controller=new AbortController()
+ const path='rain.js?v=ae3643b9168759e', controller=new AbortController()
  const fail=()=>loadError('连接暂时中断，请重试或使用备用入口')
  const timer=setTimeout(()=>controller.abort(),26000)
  try {

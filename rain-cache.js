@@ -1,8 +1,8 @@
 // Only navigations to this game's own landing page. Never intercept other projects.
-const home=new URL('./',self.location.href),store='rain-landing-be2d0c736cad416'
+const home=new URL('./',self.location.href),store='rain-landing-ae3643b9168759e'
 self.addEventListener('install',event=>event.waitUntil((async()=>{
  const resp=await fetch(home.href,{cache:'reload',credentials:'omit'})
- if(!resp.ok||!(await resp.clone().text()).includes('rain.js?v=be2d0c736cad416'))throw Error('Incomplete release')
+ if(!resp.ok||!(await resp.clone().text()).includes('rain.js?v=ae3643b9168759e'))throw Error('Incomplete release')
  const c=await caches.open(store);await c.put(home.href,resp)
  await self.skipWaiting()
 })()))

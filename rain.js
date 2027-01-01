@@ -4361,6 +4361,7 @@ async function makeProps(){
   for(const k of [0,1])ball(.0059,.006,.0048,0xdac7a2,j*.052*Math.sin(theta),.029+k*.01,.09-.037*(1-Math.cos(theta)))
  }
  for(const o of collection){
+  batch(o,[],false,true)
   o.updateMatrixWorld(true)
   const b=new T.Box3().setFromObject(o)
   o.userData.center=b.getCenter(new T.Vector3());o.userData.size=b.getSize(new T.Vector3()).length()
@@ -4920,10 +4921,17 @@ function groupLights(holder){
  }
 }
 const cone=new T.Frustum(),clipMatrix=new T.Matrix4()
+// Keep a margin around both sashes. Repeat for the fireplace mirror's own view.
+const upstairsView=new T.Box3(V(.80,3.70,-.44),V(4.95,6.61,.48))
 function cull(camera){
  camera.updateMatrixWorld()
  cone.setFromProjectionMatrix(clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
+ const blankWall=heightHint>3.25&&!vehicle&&camera.position.z<-.64&&!cone.intersectsBox(upstairsView)
  for(let group of Object.values(zones))if(group.visible){
+  if(blankWall&&(group===zones.trees||group===zones.opposite||group===zones.taxi||group===zones.street)){
+   for(let m of group.children)m.visible=false
+   continue
+  }
   for(let m of group.children)m.visible=cone.intersectsBox(m.userData.clip)
  }
 }
@@ -4960,13 +4968,16 @@ function oval(p,c,x,y,z,w,h,d){return form(p,sphere,c,x,y,z,w,h,d)}
 function hoop(p,c,x,y,z,r,w){return form(p,new T.TorusGeometry(r,w,7,30),c,x,y,z)}
 function pipe(p,c,r,...pts){return form(p,new T.TubeGeometry(new T.CatmullRomCurve3(pts.map(q=>V(...q))),20,r,7),c,0,0,0)}
 function block(p,c,x,y,z,w,h,d){return form(p,new T.BoxGeometry(w,h,d),c,x,y,z)}
-function batch(p,skip=[],simple=false){
+function batch(p,skip=[],simple=false,exhibit=false){
  let parts=new Map(),inv=p.matrixWorld.clone()
  p.updateWorldMatrix(true,true);inv.copy(p.matrixWorld).invert()
  function collect(o){
   if(skip.includes(o))return
+  // Keep labels, glass, vertex tints and ordered surfaces independent.
+  if(exhibit&&o.isMesh&&(o.renderOrder||o.material.transparent||o.material.vertexColors||o.material.bumpMap||o.material.normalMap))return
   if(o.isMesh&&!o.isInstancedMesh&&!o.material.isShaderMaterial&&!o.material.map){
     let key=simple&&!o.material.transparent&&o.material.isMeshPhongMaterial?'paint':o.material
+    if(exhibit&&o.material.isMeshStandardMaterial&&o.material.roughness===.63&&o.material.metalness===0&&o.material.side===T.FrontSide)key='pigment'
     if(!parts.has(key))parts.set(key,[])
     parts.get(key).push(o)
   }
@@ -4977,7 +4988,7 @@ function batch(p,skip=[],simple=false){
   if(items.length===1)continue
   let n=0,l=0
   for(let m of items){n+=m.geometry.attributes.position.count;l+=m.geometry.index?.count||m.geometry.attributes.position.count}
-  let g=new T.BufferGeometry(),pos=new Float32Array(3*n),norm=new Float32Array(3*n),col=key==='paint'?new Float32Array(n*3):null,idx=n>65535?new Uint32Array(l):new Uint16Array(l)
+  let g=new T.BufferGeometry(),pos=new Float32Array(3*n),norm=new Float32Array(3*n),col=key==='paint'||key==='pigment'?new Float32Array(n*3):null,idx=n>65535?new Uint32Array(l):new Uint16Array(l)
   let off=0,t=0
   for(let m of items){
     const geo=m.geometry,a=geo.attributes,verts=a.position.count,b=geo.index?.array
@@ -4994,7 +5005,10 @@ function batch(p,skip=[],simple=false){
   }
   g.setIndex(new T.BufferAttribute(idx,1));g.setAttribute('position',new T.BufferAttribute(pos,3));g.setAttribute('normal',new T.BufferAttribute(norm,3))
   if(col)g.setAttribute('color',new T.BufferAttribute(col,3))
-  p.add(new T.Mesh(g,col?new T.MeshPhongMaterial({vertexColors:true,shininess:39,specular:0x424459,side:T.DoubleSide}):key))
+  const finish=key==='pigment'?new T.MeshStandardMaterial({vertexColors:true,roughness:.63}):col?new T.MeshPhongMaterial({vertexColors:true,shininess:39,specular:0x424459,side:T.DoubleSide}):key
+  const merged=new T.Mesh(g,finish)
+  if(exhibit){merged.castShadow=merged.receiveShadow=true}
+  p.add(merged)
  }
 }
 function checkWool(){
