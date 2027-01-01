@@ -137,6 +137,17 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
  #modal{padding-bottom:env(safe-area-inset-bottom)}
  #sheet{max-height:94vh}
 }
+
+/* Reserve the lower edge for browser chrome and the hosting badge. */
+@media (orientation:portrait){
+ #guide{top:calc(max(3.2vh,env(safe-area-inset-top) + 10px) + var(--unit) + 24px);bottom:auto;width:max-content;max-width:94%;font-size:clamp(11px,3vw,15px);line-height:1.55;padding:5px 10px;border-radius:14px;background:#0914229c;text-shadow:0 1px 3px #000}
+ #guide:empty{display:none}
+ #notice{top:max(20vh,calc(env(safe-area-inset-top) + 130px))}
+}
+@media (max-height:365px) and (orientation:landscape){
+ #actions{bottom:max(64px,env(safe-area-inset-bottom))}
+ #guide{max-width:36%;font-size:11px}
+}
 </style>
 <script>window.startGroups={"first":[191450,"9c8f7403bf5950b"],"street":[725939,"a484d0e8f71eb4b"],"fleet":[843493,"03513db3e20df73"]};
 // Use only a known public mirror with an exact SHA-256 match for each path.
