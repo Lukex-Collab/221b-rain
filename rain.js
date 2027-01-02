@@ -4326,11 +4326,11 @@ async function makeProps(){
   for(let i=0;i<5;i++){const a=i*2.4;ball(.004,.008+i*.004,.004,wax,.02*Math.cos(a),h-.009-i*.004,.02*Math.sin(a))}
   await next()
  }
- begin('壁炉架头骨模型',fire,5.477,2.806,4.748,-Math.PI/2,'skull','陈列用模型。观察颧骨、齿列和颅骨接缝。')
+ begin('壁炉架头骨',fire,5.477,2.806,4.748,-Math.PI/2,'skull','观察颧骨、齿列和颅骨接缝。')
  // Sculpt a single shell from horizontal sections. Distances in millimetres.
  const bone=finish(0xdecda0,{roughness:.79,bumpMap:null,bumpScale:.0017,vertexColors:true})
  const profile=[[0,1,60,58],[3,25,83,30],[12,40,95,9],[23,51,93,-16],[30,52,90,-19],[35,53,92,-20],[46,57,93,-26],[58,60,85,-41],[73,69,86,-75],[88,83,93,-108],[103,83,92,-121],[117,78,89,-128],[134,77,96,-130],[145,80,99,-127],[158,84,93,-122],[176,84,83,-114],[196,75,69,-98],[213,56,48,-77],[223,33,23,-53],[227,0,-15,-15]]
- const positions=[],indices=[],shades=[],uv=[],cols=128,rows=100
+ const positions=[],indices=[],shades=[],uv=[],cols=96,rows=72
  const sat=t=>Math.max(0,Math.min(1,t)),gauss=t=>Math.exp(-t*t)
  for(let j=0;j<=rows;j++){
   let t=(profile.length-1)*j/rows,i=Math.min(profile.length-2,Math.floor(t)),r=t-i
@@ -4481,7 +4481,7 @@ async function loadFleet(){
    if(uv)g.setAttribute('uv',new T.BufferAttribute(uvs,2))
    g.boundingSphere=new T.Sphere(V(...box).lerp(V(...box.slice(3)),.5),Math.hypot(box[3]-box[0],box[4]-box[1],box[5]-box[2])*.5)
    geometries.push(g)
-   if(performance.now()-tick>12){await next();tick=performance.now()}
+   if(performance.now()-tick>5){await next();tick=performance.now()}
  }
  const graph=[]
  for(const n of nodes){
@@ -4493,7 +4493,7 @@ async function loadFleet(){
  }
  let u={};for(let [k,v] of Object.entries(refs))if(typeof v==='number')u[k]=v<0?paints[~v]:graph[v]
  u.wheels=refs.wheels.map(i=>graph[i]);u.flashes=refs.flashes.map(([i,d])=>[graph[i],d])
- units=u;scene.add(units.fleet)
+ units=u;scene.add(units.fleet);prepareFleet()
 }
 
 ;
@@ -4789,7 +4789,7 @@ function finish(m,k){
 }
 let reflectedAt=-2
 function reflection(t,quality){
- const interval=aiming||vehicle||walking>.04?(quality?.078:.135):(quality?.16:.26)
+ const interval=aiming||vehicle||walking>.04?(quality?.094:.144):(quality?.197:.32)
  if(t-reflectedAt<interval)return
  reflectedAt=t;mirror.copy(cam);mirror.position.y=-cam.position.y-.15
  const dir=cam.getWorldDirection(V());dir.y*=-1;mirror.up.set(0,-1,0);mirror.lookAt(dir.add(mirror.position));mirror.updateMatrixWorld()
@@ -4853,7 +4853,7 @@ async function region(name){
  for(const [m,k,door,b,count,n,vl,il] of table){
    const mat=finish(m,k),v=mat.uniforms,kind=v.kind.value,alpha=v.alpha.value
    const skip=kind===1||kind===2||(b[5]<.15&&!door)
-   const zone=name==='taxi'?Math.floor((b[3]+b[0]+6)/12)+'_'+Math.round((b[4]+b[1])/13):name==='trees'?Math.round(b[0]):(name==='town'||name==='opposite')?Math.floor((b[3]+b[0]+10)/23):0
+   const zone=name==='parlour'&&n>9200?Math.floor((b[3]+b[0])/4)+'_'+Math.floor((b[4]+b[1])/5):name==='house'&&b[4]<0?'outside':name==='taxi'?Math.floor((b[3]+b[0]+6)/12)+'_'+Math.round((b[4]+b[1])/13):name==='trees'?Math.round(b[0]):(name==='town'||name==='opposite')?Math.floor((b[3]+b[0]+10)/23):0
    const key=[v.cloth.value.id,alpha,door,skip,zone].join('/')
    if(!buckets.has(key))buckets.set(key,{mat,door,skip,parts:[],vc:0,ic:0})
    const bin=buckets.get(key)
@@ -4930,17 +4930,18 @@ function groupLights(holder){
 }
 const cone=new T.Frustum(),clipMatrix=new T.Matrix4()
 // Keep a margin around both sashes. Repeat for the fireplace mirror's own view.
-const upstairsView=new T.Box3(V(.80,3.70,-.44),V(4.95,6.61,.48))
+const upstairsView=[1.615,4.125].map(p=>new T.Box3(V(p-.68,3.95,-.21),V(p+.68,6.28,.1)))
+const kitchenDoor=new T.Box3(V(3.06,3.37,-5.61),V(5.37,6.1,-5.37))
 function cull(camera){
  camera.updateMatrixWorld()
  cone.setFromProjectionMatrix(clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
- const blankWall=heightHint>3.25&&!vehicle&&camera.position.z<-.64&&!cone.intersectsBox(upstairsView)
+ const blankWall=heightHint>3.25&&!vehicle&&camera.position.z<-.64&&!upstairsView.some(b=>cone.intersectsBox(b))
  for(let group of Object.values(zones))if(group.visible){
-  if(blankWall&&(group===zones.trees||group===zones.opposite||group===zones.taxi||group===zones.street)){
+  if((group===zones.lab&&camera.position.z>-5.25&&!cone.intersectsBox(kitchenDoor))||blankWall&&(group===zones.trees||group===zones.opposite||group===zones.taxi||group===zones.street)){
    for(let m of group.children)m.visible=false
    continue
   }
-  for(let m of group.children)m.visible=cone.intersectsBox(m.userData.clip)
+  for(let m of group.children)m.visible=!(blankWall&&m.userData.clip.min.z>0)&&cone.intersectsBox(m.userData.clip)
  }
 }
 // Fixed walls and furniture are only transformed when attached. Update the
@@ -4948,14 +4949,17 @@ function cull(camera){
 function prepareWorld(){
  scene.updateMatrixWorld(true)
  scene.matrixWorldAutoUpdate=false
- units.carGlow=groupLights(units.car);groupLights(units.borough)
+}
+function prepareFleet(){
+ units.fleet.updateMatrixWorld(true);units.carGlow=groupLights(units.car);groupLights(units.borough)
  units.borough.updateMatrixWorld(true)
 }
 function pose(){
  if(naiwa.root.visible)naiwa.root.updateMatrixWorld(true)
  if(hinge.rotation.z!==pose.angle){hinge.updateMatrixWorld(true);pose.angle=hinge.rotation.z}
- if(units.car.visible){units.carGlow();units.car.updateMatrixWorld(true)}
- if(units.heli.visible){units.heli.updateMatrixWorld(true);units.beam.updateMatrixWorld(true)}
+ if(units?.car.visible){units.carGlow();units.car.updateMatrixWorld(true)}
+ if(units?.heli.visible){units.heli.updateMatrixWorld(true);units.beam.updateMatrixWorld(true)}
+ presentHeld()
  lantern.updateMatrixWorld(true)
  rain.updateMatrixWorld(true)
 }
@@ -5123,6 +5127,7 @@ function createNaiwa(){
   diffuse+=vec3(.42,.48,.6)*sky*up;
   vec3 base=tint.rgb;
   if(tint.a<-.5)base=mix(base,cream,smoothstep(.375,.625,-1.-tint.a));
+  if(P.z<0.)diffuse=mix(diffuse,vec3(.243,.193,.124)+vec3(.35,.30,.19)*key+vec3(.29,.195,.118)*up+vec3(.10,.15,.22)*max(0.,n.z),.64);
   vec3 col=base*diffuse;
   col+=vec3(.018,.038,.078)*rim*(.29+.71*up);
   col+=vec3(.08,.056,.029)*rim*bounce;
@@ -5213,7 +5218,8 @@ function createNaiwa(){
   sides.push({sign,arm,leg,hand,foot,plant:V(),locked:false,dx:0,dz:0})
  }
  let phase=.09,pace=0,motion=0
- return {root,update(dt,time,speed){
+ const goal=V(),armTarget=V(),hipTarget=V(),footTarget=V(),elbowTarget=V()
+ return {root,trunk,update(dt,time,speed){
   if(!root.visible){
    phase=.09;motion=pace=0;globalLight.toeL.value.w=globalLight.toeR.value.w=0
    for(const s of sides){s.locked=false;s.dx=s.dz=0}
@@ -5234,6 +5240,17 @@ function createNaiwa(){
   trunk.rotation.set((.052+.064*brisk)*motion+.012*Math.cos(time*2.6),(.086+.045*brisk)*twirl+.045*Math.sin(time*1.59)*(1-motion),-.043*sway+.007*breath)
   const blink=Math.abs((time+.81)%4.13-2.4)
   eyes.scale.y=.052+.948*smoothstep(blink,.026,.118)
+  const L=life,rest=L.rest||0,seat=L.seat,lean=L.lean,held=L.carry,sip=L.sip
+  if(L.mode){
+    const j=L.mode==='puddle'?Math.max(0,L.hop)*4:0
+    trunk.rotation.x+=.535*lean-.14*seat+.18*rest-.067*sip+.105*L.reach+.056*held+.11*j
+    trunk.rotation.y+=.097*lean*Math.sin(time*.62)
+    trunk.rotation.z-=1.465*rest
+    trunk.position.y+=.008*rest*breath-.047*lean-.048*sip
+    trunk.position.z-=.039*seat
+    eyes.scale.y*=1-.955*rest
+    eyes.scale.y*=1-.75*Math.pow(sip,3)
+  }
   const sn=Math.sin(root.rotation.y),cs=Math.cos(root.rotation.y)
   for(const s of sides){
    const {sign,arm,hand,leg,foot}=s
@@ -5245,8 +5262,26 @@ function createNaiwa(){
    elbow.x+=sign*(.033*motion+.006*breath)
    wrist.subVectors(arm.c,arm.b).applyAxisAngle(axis,lower).add(elbow)
    wrist.x+=sign*(.024*motion+.012*breath)
+   if(L.mode){
+    const tucked=L.mode==='puddle'?Math.max(0,L.hop)*4:0
+    wrist.lerp(armTarget.set(sign*.51,1.18,.49),seat)
+    elbow.lerp(elbowTarget.set(sign*.728,1.4,.14),seat)
+    wrist.lerp(armTarget.set(sign*.29,1.79,.69),rest)
+    elbow.lerp(elbowTarget.set(sign*.524,1.58,.5),rest)
+    wrist.lerp(armTarget.set(sign*.41,1.59,.60),lean)
+    elbow.lerp(elbowTarget.set(sign*.66,1.55,.38),lean)
+    wrist.lerp(armTarget.set(sign*1.17,1.67,.09),tucked)
+    elbow.lerp(elbowTarget.set(sign*.78,1.59,.03),tucked)
+    if(held>0||L.reach>0){
+      goal.copy(L.grip);goal.x=sign*L.width;goal.y-=.022
+      goal.z-=.047
+      const reach=clamp(held+.57*L.reach,0,1)
+      elbow.lerp(elbowTarget.set(sign*(.64-.125*sip),1.39+.345*sip,.455+.035*sip),reach)
+      wrist.lerp(goal,reach)
+    }
+   }
    arm.pose(arm.a,elbow,wrist)
-   hand.position.copy(wrist).sub(core);hand.rotation.x=lower*.78+.075*lag
+   hand.position.copy(wrist).sub(core);hand.rotation.x=lower*.78+.075*lag-1.29*held-.83*lean-.67*seat-.44*rest;hand.rotation.z=-sign*.36*held
    // A constant backwards velocity during stance cancels the player's travel.
    // Lock only small corrections in world space so turning never knots the legs.
    const p=(phase+(sign<0?.5:0))%1,q=clamp((p-stance)/(1-stance),0,1)
@@ -5270,11 +5305,17 @@ function createNaiwa(){
    const fx=lx+s.dx,fz=lz+s.dz
    const wx=root.position.x+unit*((fx+sign*.1)*cs+(fz+.10)*sn)
    const wz=root.position.z+unit*((fz+.10)*cs-(fx+sign*.1)*sn)
-   const ground=height(wx,-wz),level=clamp(ground-root.position.y,-.12,.12)/unit
+   const ground=y>0&&heightHint>3.3&&y<6.66?3.4:y>0&&heightHint<.1&&y<6.25?0:height(wx,-wz),level=clamp(ground-visualH,-.12,.12)/unit
    foot.position.set(fx,leg.c.y+level+lift,fz)
    foot.rotation.set(roll,-sign*.38*motion,0,'YXZ')
+   if(seat){
+    foot.position.lerp(footTarget.set(sign*.34,.397+.058*Math.sin(time*2.57+sign),.79),seat)
+    foot.position.lerp(footTarget.set(-.34+sign*.147,.596+sign*.14,.68),rest)
+    foot.rotation.x-=.54*seat;foot.rotation.z=.17*sign*seat
+   }
+   if(L.mode==='puddle')foot.position.y+=Math.max(0,L.hop)*.93
    const contact=sign<0?globalLight.toeL:globalLight.toeR
-   contact.value.set(wx,ground,wz,1-.82*clamp(lift*5,0,1))
+   contact.value.set(wx,ground,wz,(1-seat)*(1-.82*clamp((lift+Math.max(L.hop,0))*5,0,1)))
    // Keep the knee pointing forward as the ankle folds under the moving hip.
    hip.copy(leg.a).add(trunk.position).sub(core);hip.z+=.023*sign*twirl
    line.subVectors(foot.position,hip)
@@ -5285,6 +5326,12 @@ function createNaiwa(){
    const bend=.253-.025*Math.log1p(Math.exp((.253-flex)/.025))
    knee.lerpVectors(hip,foot.position,.525).addScaledVector(forward,bend)
    knee.lerp(leg.b,1-Math.max(motion,clamp(Math.abs(level)*6,0,1)))
+   if(seat){
+    hip.lerp(hipTarget.set(sign*.239,.9,.02),seat)
+    hip.lerp(hipTarget.set(-.02,.878+.17*sign,.035),rest)
+    knee.lerp(footTarget.set(sign*.39,.864,.56),seat)
+    knee.lerp(footTarget.set(-.31,.95+sign*.21,.43),rest)
+   }
    leg.pose(hip,knee,foot.position)
   }
  }}
@@ -5815,13 +5862,16 @@ for(const x0 of [1.59,3.51,5.56])bloom(x0,2.18,.23,2.35,1.84,0xffab54,.28)
 'use strict'
 const spots={
  door:['正门','开门进入 221B','door',0,-1.453,0,0,.094],
- lounge:['二楼客厅','上楼看看壁炉','stairs',2.12,4.72,3.4,2.77,-.16],
+ lounge:['二楼客厅','上楼看看壁炉','stairs',2.38,3.63,3.4,2.96,-.112],
  desk:['窗边书桌','来信与地图册','book',2.88,1.975,3.4,-2.65,-.51],
- hearth:['壁炉架','烛台和头骨模型','fire',4.53,2.85,3.4,1.57,-.15],
+ hearth:['壁炉架','观察陈列品','fire',4.53,2.85,3.4,1.57,-.15],
  lab:['实验桌','检视样品编号','flask',3.32,7.19,3.4,1.39,-.53],
  meal:['英式早餐','吐司、煎蛋与红茶','cup',3.245,7.61,3.4,-1.57,-.79],
  car:['驾驶警车','沿贝克街巡逻','car',0,0,-.12,0,-.17],
- air:['驾驶直升机','从空中俯瞰街区','heli',0,0,0,0,0]
+ air:['驾驶直升机','从空中俯瞰街区','heli',0,-1.45,0,0,0],
+ sofa:['皮沙发','坐一会儿 · 喝茶 · 小睡','sofa',1.55,4.22,3.4,-2.05,-.1],
+ window:['窗台','趴在窗边看雨','rain',3.94,.76,3.4,3.1,-.03],
+ puddle:['街边积水','踩出一圈涟漪','water',-.72,-5.84,-.12,.42,.02]
 }
 let yaw=.436,pitch=.128,manualFirst=false,vehicle='',auto=null,gameTime=0,guideUntil=8,flyHeight=0,walking=0,modeLabel='',dinner=0
 let sx=0,sy=0,aiming=false,face=-.29,visualH=-.12
@@ -5893,7 +5943,7 @@ function carExit(){
 }
 function go(id){
  closePanel();auto=null
- if(id==='air'){board('air');return}
+ if(id==='air'&&y<=0){board('air');return}
  let arr=spots[id],dest=id==='car'?carExit():arr.slice(3,7)
  if(!dest){notify('车门旁空间不足，请换个位置');return}
  let [a,b,h,angle]=dest
@@ -5934,8 +5984,7 @@ function walkingTick(dt){
       let {id,then}=auto;auto=null
       if(then){target=1.55;fx('door');go(then)}
       else if(id==='car')board('car')
-      else if(id==='meal')showMeal()
-      else if(['lab','desk','hearth'].includes(id))showProps(id)
+      else if(typeof arriveLife==='function')arriveLife(id)
      }
    }
  }else if(sx||sy){
@@ -5994,7 +6043,7 @@ function drive(dt){
 }
 function viewTick(dt){
  const m=Math.sin(yaw),n=Math.cos(yaw)
- let first=manualFirst||y>-.6||(y> -1.78&&Math.abs(x)<.8)
+ let first=manualFirst
  let lift=0,offset=0,d=3.24
  if(vehicle==='car'){
   const c=carState,f=clamp(pitch,-.88,.05)
@@ -6004,6 +6053,8 @@ function viewTick(dt){
   const h=airState,f=clamp(pitch,-1.27,-.05)
   d=15.3*Math.cos(f);cam.position.set(h.x-2*Math.cos(h.yaw)-m*d,h.y-15.3*Math.sin(f),h.z+2*Math.sin(h.yaw)+n*d)
   cam.lookAt(h.x-2*Math.cos(h.yaw),h.y-1,h.z+2*Math.sin(h.yaw))
+ }else if(!first&&y>-.56){
+  first=!followIndoor(dt)
  }else{
   if(!first){
    offset=.9*clamp(cam.aspect,.5,1)
@@ -6019,15 +6070,26 @@ function viewTick(dt){
   cam.position.set(x-m*d+n*offset,visualH+(first?1.495:1.64)+lift,-y+n*d+m*offset)
   cam.rotation.set(first?pitch:clamp(pitch-.262,-1.45,1.12),-yaw,0,'YXZ')
  }
- naiwa.root.visible=!vehicle&&!first
+ naiwa.root.visible=!vehicle&&(!first||!!life.mode)
  naiwa.root.position.set(x,visualH,-y);naiwa.root.rotation.y=face
+ performPosition(naiwa.root);lifeCamera(naiwa.root)
  naiwa.update(dt,gameTime,walking);globalLight.feet.value.copy(naiwa.root.position)
- if(vehicle)globalLight.feet.value.y=-30
+ if(!naiwa.root.visible)globalLight.feet.value.y=-30
+ wetWalk(dt)
  lantern.position.copy(cam.position);lantern.intensity=vehicle?0:y>0?1.08:1.68
 }
 
 ;
 const glyph={
+ sofa:'M5 10V6Q5 4 7 4H17Q19 4 19 6V10M5 18H3V12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v6H5m0 0v2m14-2v2',
+ more:'M5 12a1 1 0 1 0 0 .1M12 12a1 1 0 1 0 0 .1M19 12a1 1 0 1 0 0 .1',
+ rain:'M4 4h16v16H4zM12 4v16M4 11h16M8 7l-1 2m10 4-1 3',
+ water:'M2 16q3 3 6 0t6 0t7 0M7 12q-1-4-4-5M12 10V4M17 11q1-3 4-4M4 20q2 1 4 0t6 0t6 0',
+ back:'M10 5 4 11l6 6M4 11h11a5 5 0 0 1 0 10',
+ moon:'M19 16a9 9 0 0 1-11-12 9 9 0 1 0 11 12M17 4v6m-3-3h6',
+ next:'M4 8h15l-4-4m5 12H5l4 4',
+ grid:'M3 3h7v7H3zM14 3h7v7h-7zM3 14h7v7H3zM14 14h7v7h-7z',
+
  book:'M12 6Q7 2 2 5v15q5-3 10 0 5-3 10 0V5q-5-3-10 1v14M6 9h2m-2 4h2m8-4h2m-2 4h2',
  camera:'M3 6h4l2-3h6l2 3h4q1 0 1 2v11q0 1-2 1H4q-2 0-2-2V8q0-2 1-2M16 13a4 4 0 1 1-8 0 4 4 0 0 1 8 0M19 9h.01',
  eye:'M1 12q11-16 22 0-11 16-22 0M15.5 12a3.5 3.5 0 1 1-7 0 3.5 3.5 0 0 1 7 0',
@@ -6050,6 +6112,7 @@ const glyph={
 }
 const icon=k=>'<svg viewBox="0 0 24 24" aria-hidden="true"><path d="'+glyph[k]+'"/></svg>'
 for(const el of document.querySelectorAll('[data-icon]')){el.innerHTML=icon(el.dataset.icon);el.setAttribute('aria-label',el.title)}
+for(const id of ['photo','eye','sound','full'])$(id).insertAdjacentHTML('beforeend','<span>'+(id==='eye'?'第一人称':$(id).title)+'</span>')
 let toastTimer,detail=null,photos=[],currentTab=0,lensRenderer,folio=0
 const albumKey='rain-221b-album-01',journalKey='rain-221b-notes-01'
 let notes={},solved={}
@@ -6072,9 +6135,9 @@ function buttons(id,list){
  for(let [txt,fn,cl] of list){let b=document.createElement('button');b.textContent=txt;b.onclick=fn;b.className=cl||'';box.append(b)}
 }
 function destinations(){
- panel('贝克街 · 目的地','<p class="sub">点选地点自动步行，拨动摇杆即可接管。室内会自动切换第一人称。</p><div class="grid"></div>')
+ panel('贝克街 · 目的地','<p class="sub">点选地点自动走近，拨动摇杆可随时接管。</p><div class="grid"></div>')
  const ids=Object.keys(spots)
- grid(Object.values(spots),i=>go(ids[i]))
+ grid(Object.values(spots),i=>{closePanel();walkToLife(ids[i])})
 }
 const interest={desk:[0,1,2,3,4,5,6],hearth:[27,25,26],lab:[16,17,9,10,11,12,13,14,15,18,19,20,21,22,23,24],coffee:[7,8]}
 const kindIcon={letter:'book',book:'book',jar:'flask',skull:'search',candle:'fire',cup:'cup'}
@@ -6082,7 +6145,7 @@ function showProps(id){
  if(!props.length){notify('正在布置桌面');return}
  const list=interest[id].map(i=>props[i])
  panel(id==='coffee'?'客厅茶具':list[0].userData.place,'<div class="grid"></div>')
- grid(list.map(p=>[p.name,notes[p.userData.id]?'已记录':p.userData.id,kindIcon[p.userData.kind]]),i=>inspect(list[i],id))
+ grid(list.map(p=>[p.name,notes[p.userData.id]?.seen?'已记录细节':notes[p.userData.id]?'已记外观':p.userData.id,kindIcon[p.userData.kind]]),i=>inspect(list[i],id))
 }
 const facts={
  'BS-01':['展开书信','书店留了一本布面地图册，折页的西边修补过。约定周六领取。'],
@@ -6135,37 +6198,14 @@ function inspect(o,from){
     zoom=exposed?1.29:1;render();update()
    }],['放大',()=>{zoom=Math.min(2.5,zoom+.29);render()}],['缩小',()=>{zoom=Math.max(.63,zoom-.29);render()}]])
   buttons('record',[[notes[id]?'补记线索':'记入笔记',()=>{
-    if(!notes[id]?.seen||exposed)notes[id]={name:o.name,place:d.place,text:reading(),seen:exposed}
+    const prior=notes[id],text=reading()
+    if(!prior?.seen||exposed)notes[id]={name:o.name,place:d.place,text:prior?.seen&&!prior.text.includes(text)?prior.text+' '+text:prior?.seen?prior.text:text,seen:exposed}
     saveBook();notify(exposed?'细节已记入侦探笔记':'外观已记录，可继续查看细节');fx('note');update()
-  },'primary'],['放回',()=>from?showProps(from):closePanel()]])
+  },'primary'],[life.mode==='hold'?'返回':'放回',()=>from?showProps(from):closePanel()]])
  }
  update()
 }
-function showMeal(){
- if(!meal)return
- panel('厨房 · 英式早餐','<div class="inspect"><div id="lensBox"></div><div><p id="taste"></p><div id="eat" class="buttons"></div><div class="buttons" id="leave"></div></div></div>')
- if(!lensRenderer)lensRenderer=new T.WebGLRenderer({antialias:true,alpha:true})
- const el=lensRenderer.domElement;el.id='lens';$('lensBox').append(el)
- const stage=new T.Scene(),eye=new T.PerspectiveCamera(42,1,.01,5),light=new T.DirectionalLight(0xffddaa,2.2),table=meal.p.clone()
- table.position.set(0,0,0);stage.add(table,new T.HemisphereLight(0xffffff,0xb9a782,1.4),light);light.position.set(1,4,0)
- function render(){
-  let w=el.clientWidth,h=el.clientHeight;if(!w||!h)return
-  lensRenderer.setSize(w*2,h*2,false);eye.aspect=w/h;eye.updateProjectionMatrix();eye.position.set(.56,.57,.09);eye.lookAt(0,.02,-.035)
-  meal.foods.forEach((a,i)=>table.children[meal.p.children.indexOf(a)].visible=a.visible)
-  lensRenderer.render(stage,eye)
- }
- detail={render}
- function refresh(txt){
-  $('taste').textContent=txt
-  let list=[]
-  meal.foods.forEach((obj,i)=>{if(obj.visible)list.push([['吃吐司','吃煎蛋','喝红茶'][i],()=>{
-    obj.visible=false;fx(i===2?'tea':'bite');dinner++;refresh(dinner===3?'早餐吃完了。瓷杯还冒着一点热气。':['黄油在烤吐司上慢慢融化。','煎蛋的边缘还有点脆。','一口热茶，驱散了雨夜的寒意。'][i])
-   },'primary'])})
-  if(!list.length)list.push(['再来一份',()=>{dinner=0;meal.foods.forEach(a=>a.visible=true);refresh('又一份热早餐。')}])
-  buttons('eat',list);buttons('leave',[['离开餐台',closePanel]]);render()
- }
- refresh(dinner===3?'瓷盘已经空了。':'窗外还在下雨，先吃点热的。')
-}
+function showMeal(){walkToLife('meal')}
 const puzzles=[
  ['两本地图册','书店寄来的就是便笺上要归还的那本吗？',['是同一本','证据更支持两本'],1,['BS-01','BS-02','BS-03'],'对照来信、杯下便笺和《伦敦街巷图志》的修补处。','领取与归还是两件事。补纸和价签支持它来自书店，便笺另指阅览室的借本。'],
  ['实验桌的留样','哪一管是 B 组要留存的样品？',['07 号','08 号'],1,['BS-06','BS-17','BS-18'],'看《夜空图鉴》的夹页，再用紫外灯照 07、08 号样品管。','07 显示 M4，08 显示 W7。夹页注明后者才是留样。'],
@@ -6248,7 +6288,7 @@ function pressStick(e,float=false){
  const b=pad.getBoundingClientRect()
  padID=e.pointerId
  origin={x:b.left+b.width*.5,y:b.top+b.height*.5,radius:b.width*.348}
- auto=null;pad.setPointerCapture(padID);pad.classList.add('engaged');padMove(e)
+ queued.at=queued.prop=null;auto=null;pad.setPointerCapture(padID);pad.classList.add('engaged');padMove(e)
 }
 pad.onpointerdown=e=>pressStick(e)
 pad.onpointermove=padMove
@@ -6276,6 +6316,441 @@ window.addEventListener('blur',resetPad)
 window.addEventListener('pagehide',resetPad)
 
 ;
+// Life in 221B. World-space positions are separate from the walking capsule.
+// Every performance has an entry and a reversible exit back to reachable ground.
+const life={mode:'',amount:0,age:0,leaving:false,after:null,source:null,carry:0,grip:V(),width:.13,
+ sleep:false,curl:0,sip:0,seat:0,lean:0,hop:0,blink:0,reach:0,angle:0,upper:0,py:0,until:0}
+const ll=T.MathUtils.lerp,ease=T.MathUtils.smootherstep,unitTime=t=>ease(t,0,1)
+const presentation=node(scene),presentPoint=V(),beginPoint=V(),restQ=new T.Quaternion(),targetQ=new T.Quaternion()
+presentation.visible=false
+
+const places=['desk','hearth','lab','coffee']
+function placeOf(o){return places.find(k=>interest[k].includes(props.indexOf(o)))}
+const queued={at:'',prop:null}
+function walkToLife(id,prop=null){
+ if(life.mode)return finishLife(()=>walkToLife(id,prop))
+ queued.at=id;queued.prop=prop;go(id)
+}
+function arriveLife(id){
+ let prop=id===queued.at?queued.prop:null
+ queued.at='';queued.prop=null
+ if(id==='sofa'||id==='window'||id==='puddle'||id==='meal')startLife(id)
+ else if(id==='desk'||id==='lab'||id==='hearth')startLife('hold',prop||props[interest[id][0]])
+ else if(id==='air')board(id)
+}
+function releaseProp(){
+ const L=life
+ if(L.source){
+   L.source.visible=!L.consumed||L.food===2
+   if(L.food===2&&L.consumed)L.source.children.at(-1).visible=false
+ }
+ presentation.clear();presentation.visible=false
+ L.source=null;L.food=-1;L.consumed=false;L.carry=0;L.sip=0;L.reach=0;L.drink=-1
+}
+function carryProp(o,food=-1){
+ if(!o)return
+ releaseProp()
+ const L=life
+ L.source=o;L.food=food;L.holdTime=0;L.dropped=false
+ o.updateWorldMatrix(true,true)
+ const box=new T.Box3().setFromObject(o)
+ box.getCenter(beginPoint)
+ o.getWorldQuaternion(restQ)
+ const copy=o.clone()
+ copy.visible=true;copy.position.copy(o.getWorldPosition(V())).sub(beginPoint).applyQuaternion(restQ.clone().invert())
+ copy.quaternion.identity()
+ L.kind=food===2?'cup':food>=0?'food':o.userData.kind
+ L.width=({cup:.138,food:.107,letter:.204,book:.212,skull:.174,candle:.114,jar:.084})[L.kind]||.14
+ presentation.add(copy);presentation.position.copy(beginPoint);presentation.quaternion.copy(restQ)
+ presentation.visible=true;o.visible=false
+ if(food>=0)startSip()
+}
+function startSip(){
+ if(life.drink>=0||life.leaving)return
+ life.drink=0;life.sounded=false
+}
+function takeBite(){
+ if(life.source||life.leaving)return
+ if(dinner===3){dinner=0;meal.foods.forEach(o=>o.visible=true);meal.foods[2].children.at(-1).visible=true}
+ const i=meal.foods.findIndex(o=>o.visible)
+ if(i>=0)carryProp(meal.foods[i],i)
+}
+function startLife(mode,prop){
+ if(vehicle||life.mode)return
+ closePanel();resetPad();auto=null;walking=0
+ const dir=mode==='window'?0:mode==='sofa'?pi/2:mode==='meal'?-pi/2:prop?Math.atan2(prop.position.x-x,prop.position.z+y):face
+ Object.assign(life,{mode,age:0,amount:0,origin:face,dir,leaving:false,after:null,angle:yaw,upper:pitch,
+    sleep:false,curl:0,seat:0,lean:0,hop:0,drink:-1,food:-1,bounce:false,wait:0,shake:0,reach:0})
+ if(mode==='hold')carryProp(prop)
+ if(mode==='meal')takeBite()
+ if(mode==='puddle')life.duration=1.48
+ modeLabel=''
+}
+function finishLife(after){
+ const L=life
+ if(!L.mode){if(after)after();return}
+ if(after)L.after=after
+ L.sleep=false;L.leaving=true;L.swap=null
+}
+function sipOnSofa(){
+ if(life.sleep||life.leaving)return
+ if(!life.source)carryProp(props[7])
+ startSip()
+}
+function nap(){
+ const L=life
+ L.sleep=!L.sleep
+ if(L.sleep&&L.source)L.dropped=true
+}
+function nextHeld(){
+ const o=life.source
+ if(!o||life.leaving||life.drink>=0)return
+ const keys=interest[placeOf(o)],pos=keys.indexOf(props.indexOf(o))
+ life.swap=props[keys[(pos+1)%keys.length]];life.dropped=true
+}
+function perform(dt){
+ const L=life,m=L.mode
+ if(!m)return
+ L.age+=dt
+ const active=!L.leaving||L.curl>.02||!!L.source
+ const rate=m==='sofa'?1.1:m==='window'?.83:.54
+ L.step=clamp((L.step||0)+dt*(active?1:-1)/rate,0,1)
+ L.amount=unitTime(L.step)
+ L.seat=m==='sofa'?L.amount:0
+ L.lean=m==='window'?L.amount:0
+ L.curl=clamp(L.curl+dt*(L.sleep&&!L.source?1:-1)*1.16,0,1)
+ L.rest=unitTime(L.curl)
+ if(L.source){
+   if(L.leaving||L.dropped)L.drink=-1
+   if(L.drink>=0){
+    L.drink+=dt
+    if(!L.sounded&&L.drink>1.08){
+     L.sounded=true;fx(L.kind==='cup'?'tea':'bite')
+     if(L.food>=0){L.consumed=true;dinner++}
+    }
+    if(L.drink>2.04){L.drink=-1;if(m!=='hold')L.dropped=true}
+   }
+   L.sip=ease(L.drink,.54,1.12)*(1-ease(L.drink,1.44,2.03))
+   L.holdTime=clamp(L.holdTime+dt*(L.leaving||L.dropped?-1.94:1.78),0,1)
+   L.carry=unitTime(L.holdTime)
+   L.reach=Math.sin(pi*L.carry)
+   if(L.holdTime===0){
+    releaseProp()
+    if(L.swap&&!L.leaving)carryProp(L.swap)
+    L.swap=null
+   }
+ }
+ if(m==='puddle'){
+   const t=L.age
+   L.hop=.25*ease(t,.13,.44)*(1-ease(t,.44,.72))-.044*(Math.sin(pi*clamp(t/.23,0,1))+Math.sin(pi*clamp((t-.68)/.34,0,1)))
+   if(t>.67&&!L.bounce){L.bounce=true;dropAt(x,-y,1);fx('splash')}
+   if(t>L.duration)L.leaving=true
+ }
+ if(L.leaving&&!L.step&&!L.source&&!L.curl){
+   const fn=L.after
+   Object.assign(L,{mode:'',leaving:false,sleep:false,hop:0,reach:0,after:null,swap:null,rest:0})
+   modeLabel='';action='';if(fn)fn()
+ }
+}
+function performPosition(root){
+ const L=life,m=L.mode,t=L.amount,r=L.rest||0
+ if(!m)return
+ root.rotation.y=approach(L.origin,L.dir,t)
+ if(m==='sofa'){
+  const hop=Math.sin(pi*t)
+  root.position.set(ll(x,.199,t)-.25*hop,3.4+.175*t+.43*hop+.174*r,-ll(y,3.12-.45*r,t)+.21*hop)
+ }else if(m==='window')root.position.set(ll(x,4.04,t),3.4,-ll(y,.693,t))
+ else if(m==='puddle'){root.position.y+=L.hop;root.rotation.y+=.19*Math.sin(pi*t)}
+ if(L.source){
+   const up=L.sip,kind=L.kind
+   const tip=kind==='cup'?.513:.464
+   L.grip.set(.018,ll(1.64,kind==='cup'?2.16:2.24,up)+.009*Math.sin(gameTime*3),ll(.826,tip,up))
+   if(kind==='candle')L.grip.y+=.12
+   if(kind==='letter'||kind==='book')L.grip.z+=.045
+ }
+}
+function presentHeld(){
+ const L=life
+ if(!L.source)return
+ const p=L.source
+ p.visible=false
+ const k=L.kind
+ if(L.food>=0&&L.consumed&&L.kind!=='cup'&&L.drink>1.26)presentation.visible=false
+ if(L.dropped&&L.consumed&&L.food!==2)presentation.visible=false
+ naiwa.trunk.localToWorld(presentPoint.copy(L.grip).sub(bodyPivot))
+ presentation.position.lerpVectors(beginPoint,presentPoint,L.carry)
+ presentation.position.y+=L.reach*.095
+ targetQ.setFromEuler(new T.Euler(k==='cup'?-.68*L.sip:k==='book'||k==='letter'?1.09:k==='food'?-.42*L.sip:.026*Math.sin(3*gameTime),
+   naiwa.root.rotation.y+(k==='skull'?pi:0),0,'YXZ'))
+ presentation.quaternion.slerpQuaternions(restQ,targetQ,L.carry)
+ const portion=L.food>=0&&L.consumed&&L.kind!=='cup'?1-.92*ease(L.drink,1.09,1.28):1
+ presentation.scale.setScalar(portion)
+ presentation.updateMatrixWorld(true)
+}
+const bodyPivot=V(0,.85,0)
+
+// Shorten the boom immediately against a wall. Only the outward travel is damped.
+// The sightline is tested at its actual height above tables and shallow rails.
+let boom=2.6
+const aimPoint=V(),poseEye=V(),poseLook=V(),homeEye=V(),homeQ=new T.Quaternion()
+function boomClear(px,py,pz,dx,dy,dz,distance){
+ const closed=door<1.22
+ for(let k=.12;k<distance;k+=.094){
+  const u=px+dx*k,v=-pz-dz*k,h=py+dy*k
+  if(v>9.84||v< -13.68||u< -20.35||u>20.35||v>0&&h>6.45)return Math.max(.11,k-.11)
+  if(closed&&Math.abs(v)<.14&&Math.abs(u)<.61&&h<2.5)return Math.max(.11,k-.11)
+  for(let j=0;j<walls.length;j++){
+   const w=walls[j]
+   if(Math.abs(h-w[2])>w[5]*.5+.078)continue
+   let a=u-w[0],b=v-w[1]
+   if(w[6]){let c=Math.cos(w[6]),s=Math.sin(w[6]);let z=a*c+b*s;b=b*c-a*s;a=z}
+   if(Math.abs(a)<w[3]*.5+.088&&Math.abs(b)<w[4]*.5+.088)return Math.max(.11,k-.106)
+  }
+ }
+ return distance
+}
+function followIndoor(dt){
+ const stair=heightHint<3.32||x<2&&y>5.3,wide=cam.aspect>1.6
+ const distance=stair?1.79:wide?2.23:2.03
+ const t=clamp(.272-pitch,-.48,.88),s=Math.sin(yaw),c=Math.cos(yaw),cs=Math.cos(t),lift=Math.sin(t)
+ const dx=-s*cs,dz=c*cs,pY=visualH+(stair?.92:.847)
+ const reach=boomClear(x,pY,-y,dx,lift,dz,distance)
+ boom=Math.min(reach,boom+(distance-boom)*(1-Math.exp(-dt*7)))
+ const pov=1-ease(boom,.36,1.12)
+ let offset=(stair?.048:.22)*ease(boom,.8,1.96)
+ if(offset>0&&boomClear(x,pY,-y,dx+c*offset/boom,lift,dz+s*offset/boom,boom+.09)<boom)offset=0
+ cam.position.set(x+dx*boom*(1-pov)+c*offset,pY+lift*boom*(1-pov)+.39*pov,-y+dz*boom*(1-pov)+s*offset)
+ cam.rotation.set(-t*(1-pov)+pov*pitch,-yaw,0,'YXZ')
+ return pov<.53
+}
+function lifeCamera(root){
+ const L=life,m=L.mode,r=L.rest||0
+ if(!m)return
+ if(m==='puddle'){const a=L.amount;cam.position.lerp(V(root.position.x-1.49,1.17,root.position.z+2.25),a);homeQ.copy(cam.quaternion);cam.lookAt(root.position.x,.512,root.position.z);cam.quaternion.slerp(homeQ,1-a);return}
+ const sofa=m==='sofa',kitchen=y>5.5,win=m==='window',wide=cam.aspect>1.65
+ let theta=sofa?1.44:win?2.20:kitchen?(m==='meal'?-2.94:2.96):L.dir
+ let distance=sofa?1.96:win?1.59:1.78
+ let high=sofa?1.26:win?1.22:1.38
+ if(m==='hold'&&!kitchen){
+   theta=L.source?.position.x>5?.29:y<2.6?-1.06:1.29
+ }
+ const rotate=clamp(Math.atan2(Math.sin(yaw-L.angle),Math.cos(yaw-L.angle)),-1.05,1.05)
+ theta-=win?clamp(rotate,-.94,.18):rotate
+ const level=clamp(pitch-L.upper,-.58,.42)
+ const h=sofa?4.33-.13*r:win?4.21:4.22
+ poseLook.set(root.position.x,h,root.position.z+(win?.14:0))
+ if(sofa)poseLook.z-=.29*r
+ const width=wide?1:cam.aspect<.82?.94:.97
+ high-=level*1.35
+ const dx=Math.sin(theta),dz=Math.cos(theta)
+ let arm=distance*width
+ const rayH=(3.4+high-h)/arm
+ arm=Math.max(.62,boomClear(poseLook.x,h+.16,poseLook.z,dx,rayH,dz,arm))
+ poseEye.set(poseLook.x+dx*arm,h+rayH*arm,poseLook.z+dz*arm)
+ homeEye.copy(cam.position);homeQ.copy(cam.quaternion)
+ cam.position.copy(poseEye);cam.lookAt(poseLook)
+ const f=1-ease(L.amount,0,.93)
+ cam.position.lerp(homeEye,f);cam.quaternion.slerp(homeQ,f)
+}
+const pools=[[-.72,5.84],[-3.55,7.11],[1.8,4.61],[-.1,8.83]]
+const water=node(scene),rings=[],drops=[],foam=new T.MeshBasicMaterial({color:0xaccfe0,transparent:true,opacity:.68,depthWrite:false})
+for(const [x,z] of pools){
+ const pool=new T.Mesh(new T.CircleGeometry(1,54),new T.ShaderMaterial({
+ uniforms:{clock:globalLight.clock},transparent:true,depthWrite:false,polygonOffset:true,polygonOffsetFactor:-1,polygonOffsetUnits:-1,
+ vertexShader:'varying vec2 v; void main(){v=position.xy;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:`varying vec2 v;uniform float clock;
+ void main(){vec2 q=v;float a=atan(q.y,q.x);float r=length(q)+.07*sin(a*5.)+.038*cos(a*11.)+.019*sin(q.y*26.);
+ float halo=0.;for(int i=0;i<3;i++){float t=float(i);float s=fract(clock*.76+t*.361);vec2 o=vec2(.47*sin(t*4.),.45*cos(t*5.));halo+=(1.-s)*(1.-smoothstep(.004,.026,abs(length(q-o)-s*.43)));}
+ float edge=smoothstep(.82,.95,r);gl_FragColor=vec4(vec3(.15,.25,.37)+edge*.21+halo*.46,(.19+.2*edge+.35*halo)*(1.-smoothstep(.89,.99,r)));}`
+ }))
+ pool.rotation.x=-pi/2;pool.position.set(x,-.112,z);pool.scale.set(.91,.62,1);water.add(pool)
+}
+for(let i=0;i<6;i++){
+ const mesh=new T.Mesh(new T.RingGeometry(.964,1,36),foam.clone())
+ mesh.rotation.x=-pi/2;mesh.visible=false;water.add(mesh);rings.push(mesh)
+}
+const splash=new T.InstancedMesh(new T.SphereGeometry(1,6,4),foam,54),bead=new T.Object3D()
+water.add(splash);splash.count=0;splash.frustumCulled=false
+for(let i=0;i<54;i++)drops.push({age:10})
+let waterIndex=0,droplet=0,wetAt=-1
+function dropAt(u,v,amount){
+ if(y>=0)return
+ const ripple=rings[waterIndex++%rings.length];ripple.position.set(u,-.105,v)
+ ripple.userData={birth:gameTime,power:amount};ripple.visible=true
+ for(let i=0;i<Math.round(44*amount);i++){
+  const a=i*2.399,h=(1.05+1.4*Math.random())*amount
+  const f=(.34+Math.random()*1.15)*amount
+  Object.assign(drops[droplet++%drops.length],{age:0,x:u+.16*Math.sin(a),z:v+.119*Math.cos(a),dx:f*Math.sin(a),dz:f*Math.cos(a),h})
+ }
+}
+function wetWalk(dt){
+ water.visible=y<.1&&!vehicle
+ if(!water.visible)return
+ if(!life.mode&&walking>.11&&gameTime-wetAt>.265){
+  for(let [px,pz] of pools)if(((x-px)/.93)**2+((y+pz)/.66)**2<1){
+    const toe=globalLight[waterIndex%2?'toeL':'toeR'].value
+    wetAt=gameTime;dropAt(toe.x,toe.z,.48);fx('splash');break
+  }
+ }
+ for(const mesh of rings)if(mesh.visible){
+   const t=(gameTime-mesh.userData.birth)*1.23
+   mesh.scale.setScalar(.082+.81*Math.sqrt(t)*mesh.userData.power);mesh.material.opacity=.51*(1-t);mesh.visible=t<1
+ }
+ let n=0
+ for(let d of drops)if(d.age<.57){
+   const t=d.age+=dt,h=d.h*t-4.9*t*t
+   if(h<0)continue
+   bead.position.set(d.x+d.dx*t,h-.105,d.z+d.dz*t)
+   bead.scale.set(.008,.013+.009*Math.abs(d.h-9.8*t),.008);bead.updateMatrix()
+   splash.setMatrixAt(n++,bead.matrix)
+ }
+ splash.count=n;splash.visible=n>0
+ if(n)splash.instanceMatrix.needsUpdate=true
+ water.updateMatrixWorld(true)
+}
+
+const drawer=$('drawer'),more=$('more')
+function showTools(on){drawer.hidden=!on;more.setAttribute('aria-expanded',String(on))}
+more.onclick=()=>showTools(drawer.hidden)
+document.addEventListener('pointerdown',e=>{if(!drawer.hidden&&!$('tools').contains(e.target))showTools(false)},true)
+drawer.addEventListener('click',()=>showTools(false))
+function toolState(){
+ $('eye').lastElementChild.textContent=manualFirst?'第三人称':'第一人称'
+ $('sound').insertAdjacentHTML('beforeend','<span>'+(soundOn?'关闭声音':'开启声音')+'</span>')
+}
+function lifeAction(key){
+ const L=life
+ const map={
+  sofa:['坐沙发','sofa',()=>walkToLife('sofa')],
+  window:['看雨','rain',()=>walkToLife('window')],
+  puddle:['踩水','water',()=>startLife('puddle')],
+  stand:['起身','up',()=>finishLife()],
+  leave:['离开','exit',()=>finishLife()],
+  awake:['醒来','up',nap],
+  put:['放回','back',()=>finishLife()],
+  taste:[dinner===3?'再来一份':['吃吐司','吃煎蛋','喝红茶'][dinner],'cup',takeBite],
+  look:['细看','search',()=>{if(L.source)inspect(L.source)}],
+  desk:['拿起信','book',()=>walkToLife('desk')],
+  lab:['拿样品','flask',()=>walkToLife('lab')],
+  hearth:['看陈列','search',()=>walkToLife('hearth')],
+  meal:['吃早餐','cup',()=>walkToLife('meal')],
+  coffee:['拿茶杯','cup',()=>startLife('hold',props[distTo(1.17,3.24)<1.34?7:8])],
+  inside:['去沙发','sofa',()=>walkToLife('sofa')]
+ }
+ return map[key]
+}
+function lifeContext(k){
+ const L=life
+ if(L.mode==='puddle')return 'leave'
+ if(L.mode==='sofa')return L.sleep?'awake':'stand'
+ if(L.mode==='window')return 'leave'
+ if(L.mode==='hold')return 'put'
+ if(L.mode==='meal')return 'taste'
+ if(vehicle||auto)return k
+ if(y<0&&distTo(0,0)>1.95&&pools.some(([a,b])=>((x-a)/.92)**2+((y+b)/.65)**2<1))return 'puddle'
+ if(heightHint>3.28&&y<5.47){
+   if(x<1.91&&y>1.56&&y<4.4)return 'sofa'
+   if(x>=1.91&&x<2.7&&y>3.31&&y<4.52)return 'inside'
+   if(y<1.64&&x>3.03&&x<4.99)return 'window'
+   if(k==='inside'&&x>3.03&&y<2.7)return 'window'
+ }
+ return k
+}
+function addLifeTools(key,k){
+ const L=life,box=$('special')
+ function add(label,fn,ic,id){
+   const b=document.createElement('button')
+   b.innerHTML=icon(ic)+'<span>'+label+'</span>';b.title=label;b.id=id;b.className='mini';b.onclick=fn;box.append(b)
+ }
+ if(L.mode==='sofa'&&!L.sleep){
+  add('喝茶',sipOnSofa,'cup','sip')
+  add('小睡',nap,'moon','sleep')
+ }else if(L.mode==='meal')add('离开',()=>finishLife(),'exit','leave')
+ else if(L.mode==='hold'&&L.source){
+   add('细看',()=>inspect(L.source),'search','inspectHeld')
+   add('换一件',nextHeld,'next','cycle')
+   if(L.kind==='cup')add('喝一口',startSip,'cup','sip')
+   else add('全部',()=>showProps(placeOf(L.source)),'grid','all')
+ }else if(!L.mode&&!vehicle&&!auto){
+   if(k==='sofa'&&distTo(1.17,3.24)<1.5)add('拿茶杯',()=>startLife('hold',props[7]),'cup','teaPickup')
+   else if(places.includes(k))add('全部',()=>showProps(k),'grid','all')
+ }
+}
+function interactRoom(ray){
+ if(life.mode){
+   if(life.mode==='hold'&&life.source&&ray.intersectObject(presentation,true).length)inspect(life.source)
+   else if(life.mode==='sofa'&&!life.sleep&&ray.intersectObject(props[7],true).length)sipOnSofa()
+   else if(life.mode==='meal'&&ray.intersectObject(meal.p,true).length)takeBite()
+   return true
+ }
+ if(y<0){
+  const hit=ray.intersectObjects(water.children.slice(0,pools.length))[0]
+  if(hit&&hit.distance<8){
+   const i=water.children.indexOf(hit.object),[a,b]=pools[i]
+   if(distTo(a,-b)<.77)startLife('puddle')
+   else{spots.puddle[3]=a;spots.puddle[4]=-b;walkToLife('puddle')}
+   return true
+  }
+ }
+ if(!homeReady||heightHint<3.28)return false
+ const item=ray.intersectObjects(props,true).find(v=>v.distance<6.7)
+ if(item){
+  let o=item.object;while(o&&o.parent!==scene)o=o.parent
+  if(o&&o.visible){
+   const at=placeOf(o)
+   if(distTo(o.position.x,-o.position.z)<1.69||at==='coffee')startLife('hold',o)
+   else walkToLife(at,o)
+   return true
+  }
+ }
+ if(y>4.75&&ray.intersectObject(meal.p,true).length){walkToLife('meal');return true}
+ const test=(p,q)=>ray.ray.intersectBox(new T.Box3(V(...p),V(...q)),V())
+ if(y<5.48){
+  if(test([-.43,3.49,-4.12],[.52,4.31,-1.75])){walkToLife('sofa');return true}
+  if(test([3.52,4,-.29],[4.77,6.2,-.07])){walkToLife('window');return true}
+  if(test([1.36,4,-1.5],[2.94,4.36,-.73])){walkToLife('desk');return true}
+ }
+ if(y>5.5&&test([3.74,4,-8.61],[4.66,4.66,-6.78])){walkToLife('lab');return true}
+ return false
+}
+
+// Fine, moving beads and narrow water trails on the street-facing glass.
+const wetGlass=new T.Mesh(new T.PlaneGeometry(1.16,2.06),new T.ShaderMaterial({
+ uniforms:{clock:globalLight.clock},transparent:true,depthWrite:false,side:T.DoubleSide,
+ vertexShader:`varying vec2 q;void main(){q=uv;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}`,
+ fragmentShader:`varying vec2 q;uniform float clock;
+ float hash(vec2 p){return fract(sin(dot(p,vec2(47.82,18.379)))*24561.2);}
+ void main(){
+  vec2 st=q*vec2(26.,5.);float col=hash(vec2(floor(st.x),.33));
+  st.y+=clock*(.19+.28*col)+col*13.;
+  vec2 cell=floor(st),v=fract(st)-.5;float h=hash(cell);
+  v.x+=.25*(h-.5)+.052*sin(st.y*3.+h*12.);
+  float r=length(v*vec2(1.,5.7));
+  float a=smoothstep(.08,.78,h)*((1.-smoothstep(.05,.119,r))*.48+
+    .15*(1.-smoothstep(.01,.033,abs(v.x)))*smoothstep(0.,.12,v.y)*(1.-smoothstep(.14,.5,v.y)));
+  gl_FragColor=vec4(.55,.75,.96,a);}
+ `
+}))
+wetGlass.position.set(4.125,5.1,-.105);scene.add(wetGlass)
+const cushionShade=new T.Mesh(new T.PlaneGeometry(1,1),new T.ShaderMaterial({
+ uniforms:{alpha:{value:0}},depthWrite:false,transparent:true,
+ vertexShader:'varying vec2 v;void main(){v=uv*2.-1.;gl_Position=projectionMatrix*modelViewMatrix*vec4(position,1.);}',
+ fragmentShader:'uniform float alpha;varying vec2 v;void main(){gl_FragColor=vec4(.044,.019,.012,alpha*(1.-smoothstep(.07,1.,length(v))));}'
+}))
+cushionShade.rotation.x=-pi/2;scene.add(cushionShade)
+function localShade(){
+ const s=life.seat,r=life.rest||0
+ wetGlass.visible=!vehicle&&heightHint>3.2&&y<4.9
+ cushionShade.visible=!!s
+ if(s){
+  cushionShade.position.set(.189,3.953,-3.12+.136*r)
+  cushionShade.scale.set(.76,.83+r*.57,1)
+  cushionShade.material.uniforms.alpha.value=.65*s*s*s
+  cushionShade.updateMatrixWorld(true)
+ }
+}
+
+;
 'use strict'
 let audio,tracks={},soundOn=false
 function audioSetup(){
@@ -6297,11 +6772,17 @@ function audioSetup(){
 function toggleAudio(){
  if(!audio)audioSetup()
  soundOn=!soundOn;let b=$('sound');b.innerHTML=icon(soundOn?'sound':'mute');b.title=soundOn?'关闭声音':'开启声音';b.setAttribute('aria-label',b.title)
- if(soundOn)audio.resume();else audio.suspend()
+ if(soundOn)audio.resume();else audio.suspend();toolState()
 }
 function fx(name){
  if(!soundOn)return
  const start=audio.currentTime
+ if(name==='splash'){
+  const n=audio.createBufferSource(),g=audio.createGain(),filter=audio.createBiquadFilter()
+  n.buffer=tracks.rain.n.buffer;filter.type='bandpass';filter.frequency.value=1750;filter.frequency.exponentialRampToValueAtTime(490,start+.22)
+  g.gain.value=.22;g.gain.exponentialRampToValueAtTime(.001,start+.28)
+  n.connect(filter);filter.connect(g);g.connect(audio.destination);n.start(start,Math.random()*2,.29);return
+ }
  const [f,q,t,v]=({door:[189,52,.23,.08],bell:[971,968,.94,.076],note:[1200,570,.087,.053],tea:[319,551,.37,.04],bite:[121,340,.132,.061]})[name]
  let o=audio.createOscillator(),g=audio.createGain();o.type=name==='door'?'triangle':'sine'
  o.frequency.setValueAtTime(f,start);o.frequency.exponentialRampToValueAtTime(q,start+t)
@@ -6318,24 +6799,23 @@ function audioTick(t){
 }
 let padID,drag,action='',last=0,quality=1,frames=[],ready=false,homeReady=false,stats={samples:[],first:0,loaded:0}
 function pick(a,b){
- if(panelOpen()||!units)return
+ if(panelOpen())return
  let ray=new T.Raycaster();ray.setFromCamera({x:a/innerWidth*2-1,y:1-b/innerHeight*2},cam)
- if(y<.1&&ray.intersectObject(units.car,true).length){go('car');return}
- if(y<.1&&ray.intersectObject(units.heli,true).length){board('air');return}
+ if(interactRoom(ray))return
+ if(units&&y<.1&&ray.intersectObject(units.car,true).length){go('car');return}
+ if(units&&y<.1&&ray.intersectObject(units.heli,true).length){board('air');return}
  if(heightHint<.12&&ray.intersectObject(hinge,true).length){distTo(0,0)<1.66?toggleDoor():go('door');return}
- if(heightHint<3.25)return
- if(meal&&distTo(2.7,7.6)<1.55&&ray.intersectObject(meal.p,true).length){showMeal();return}
- const hit=ray.intersectObjects(props,true).find(v=>v.distance<2.3)
- if(hit){let o=hit.object;while(o&&o.parent!==scene)o=o.parent;if(o)inspect(o)}
+
 }
 function toggleDoor(){
  if(door>.15&&target!==0)target=0;else target=1.55
  fx('door')
 }
-function updateSpecial(){
+function updateSpecial(k){
  let key=vehicle||(!auto&&distTo(0,0)<1.73?'porch':'')
- if(key===modeLabel)return
- modeLabel=key;$('special').replaceChildren()
+ const code=[key,k,life.mode,life.sleep,life.kind,life.source?.name,life.food,distTo(1.17,3.24)<1.5].join('/')
+ if(code===modeLabel)return
+ modeLabel=code;$('special').replaceChildren()
  function add(iconName,label,fn,active=false,hold){
   let b=document.createElement('button');b.innerHTML=icon(iconName);b.title=label;b.setAttribute('aria-label',label)
   b.classList.toggle('on',active)
@@ -6351,7 +6831,9 @@ function updateSpecial(){
    if(y<0)add('bell','按门铃',()=>{fx('bell');notify('门铃在楼道里回响')})
    if(target)add('door','关门',toggleDoor)
  }
- $('eye').hidden=!!vehicle;$('route').hidden=!!vehicle
+ addLifeTools(key,k)
+ $('eye').hidden=!!vehicle||!!life.mode;$('route').hidden=!!vehicle
+
 }
 const actions={
  stop:['停下','stop',()=>auto=null],exit:['下车','exit',dismount],land:['返航','exit',dismount],porch:['去门口','pin',()=>go('door')],
@@ -6374,20 +6856,22 @@ function controls(){
  else if(distTo(2.03,1.29)<1.73)k='desk'
  else if(distTo(1.17,3.24)<1.31||distTo(3.43,4.01)<.95)k='coffee'
  else k='inside'
- if(k!==action){action=k;let [label,ic,callback]=actions[k];$('use').innerHTML=icon(ic)+label;$('use').onclick=callback}
+ k=lifeContext(k)
+ if(k!==action||k==='taste'&&controls.n!==dinner){action=k;controls.n=dinner;let [label,ic,callback]=lifeAction(k)||actions[k];$('use').innerHTML=icon(ic)+label;$('use').onclick=callback}
  const name=area() 
  if($('place').textContent!==name)$('place').textContent=name
- let help=auto?'正在前往'+spots[auto.id][0]+' · 拨动摇杆接管':vehicle==='car'?Math.abs(Math.round(carState.speed*3.6))+' km/h　'+(gameTime<guideUntil?'前后行驶 · 左右转向':'贝克街巡逻'):vehicle==='air'?Math.round(airState.y)+' m　'+(gameTime<guideUntil?'左右转向 · 长按升降':'空中巡逻'):gameTime<guideUntil?'左侧摇杆移动　滑动画面环顾　罗盘选地点':''
+ $('use').disabled=!!(life.mode==='meal'&&life.source)||life.leaving
+ let help=auto?'正在前往'+spots[auto.id][0]+' · 拨动摇杆接管':vehicle==='car'?Math.abs(Math.round(carState.speed*3.6))+' km/h　'+(gameTime<guideUntil?'前后行驶 · 左右转向':'贝克街巡逻'):vehicle==='air'?Math.round(airState.y)+' m　'+(gameTime<guideUntil?'左右转向 · 长按升降':'空中巡逻'):life.mode?'':gameTime<guideUntil?'左侧移动 · 滑动环顾 · 点罗盘选地点':''
  if($('guide').textContent!==help)$('guide').textContent=help
- updateSpecial()
+ updateSpecial(k)
 }
 $('book').onclick=()=>notebook()
 $('route').onclick=destinations
 $('sound').onclick=toggleAudio
 $('photo').onclick=photograph
 $('eye').onclick=()=>{
- if(y>-.6){notify('室内使用第一人称，回到街道可切换');return}
- manualFirst=!manualFirst;$('eye').classList.toggle('on',manualFirst)
+ if(life.mode)return
+ manualFirst=!manualFirst;$('eye').lastElementChild.textContent=manualFirst?'第三人称':'第一人称';$('eye').classList.toggle('on',manualFirst)
 }
 $('full').onclick=async()=>{try{if(document.fullscreenElement)await document.exitFullscreen();else await document.documentElement.requestFullscreen()}catch{notify('可通过浏览器的全屏选项展开')}} 
 if(!document.fullscreenEnabled)$('full').hidden=true
@@ -6397,7 +6881,8 @@ function fit(){
  if(a<2||b<2)return
  if(fittedWidth&&((fittedWidth<fittedHeight)!==(a<b)||Math.abs(a-fittedWidth)>28))resetPad()
  fittedWidth=a;fittedHeight=b
- let ratio=Math.min(devicePixelRatio||1,Math.sqrt(1500000/(a*b)),1.62)*quality
+ const touch=matchMedia('(pointer:coarse)').matches
+ let ratio=Math.min(devicePixelRatio||1,Math.sqrt((touch?1060000:1500000)/(a*b)),touch?1.5:1.62)*quality
  const w=Math.round(a*ratio),h=Math.round(b*ratio)
  if(canvas.width!==w||canvas.height!==h)renderer.setSize(w,h,false)
  cam.aspect=a/b
@@ -6423,6 +6908,7 @@ fit()
 
 document.addEventListener('visibilitychange',()=>{resetPad();last=performance.now();if(soundOn)document.hidden?audio.suspend():audio.resume()})
 function maskScene(){
+ localShade()
  let outside=!!vehicle||y<.31,upper=!vehicle&&heightHint>1.55,atDoor=!vehicle&&heightHint<2.3&&y>-3
  if(cam.position.z>0){fireSheet.visible=false;glassFace.visible=false}
  if(stairSet)stairSet.visible=!vehicle&&y>-2.4&&(heightHint<3.36||y>3.6)
@@ -6475,7 +6961,10 @@ function frame(now){
  let elapsed=now-last;last=now
  const dt=clamp(elapsed/1000,.001,.056)
  gameTime+=dt;padTick(dt)
- if(vehicle)drive(dt)
+ if(life.mode){
+  if((sx||sy)&&!life.leaving)finishLife()
+  walking=0;perform(dt)
+ }else if(vehicle)drive(dt)
  else if((!zones.house&&y>-.52||!homeReady&&y>5.85&&heightHint<.3)&&(auto||sy*Math.cos(yaw)-sx*Math.sin(yaw)>0)){
    walking=0
    if(!notified){notify('室内正在载入，准备好后可继续前进');notified=true}
@@ -6495,7 +6984,7 @@ function frame(now){
      let typical=frames.slice().sort((a,b)=>a-b)[Math.floor(.70*frames.length)]
      let prev=quality
      if(typical>29||frames.filter(d=>d>40).length>11){
-       if(economy&&typical>34&&homeReady)quality=Math.max(.78,quality-.08)
+       if(economy&&typical>32&&homeReady)quality=Math.max(.8,quality-.06)
        economy=true
      }else if(typical<21&&stats.loaded&&now>stats.loaded+800){
        if(quality>=1)economy=false
@@ -6515,8 +7004,8 @@ async function boot(){
  globalLight.wet.value=obtain('roadN');globalLight.wet.value.colorSpace=T.NoColorSpace
  progress(18,'点亮贝克街的路灯')
  let completed=0
- await Promise.all([region('street'),surfacesFrom('first',true),loadFleet()].map(async p=>{
-   await p;completed++;progress(18+completed*22,completed===3?'街灯映入积水':'准备雨夜街景')
+ await Promise.all([region('street'),surfacesFrom('first',true)].map(async p=>{
+   await p;completed++;progress(18+completed*34,completed===2?'街灯映入积水':'准备雨夜街景')
  }))
  $('eye').classList.toggle('on',manualFirst);prepareWorld();engines(0,.01);viewTick(.016);maskScene();pose()
  reflection(0,true);cull(cam);renderer.render(scene,cam)
@@ -6524,7 +7013,7 @@ async function boot(){
  $('loading').hidden=true;$('game').hidden=false;last=stats.first=performance.now()
  ready=true;frame(last)
  // Prioritize the hall as soon as the street is interactive.
- const hall=region('house')
+ const hall=region('house'),fleet=loadFleet()
  const indoor=(async()=>{
   await hall
   await Promise.all([surfacesFrom('interior'),region('parlour'),region('lab'),binary('occlusion').then(buf=>{
@@ -6534,10 +7023,11 @@ async function boot(){
   await next();await installHall();props=await makeProps();meal=makeMeal();meal.p.updateMatrixWorld(true);homeReady=true
  })()
  const town=(async()=>{
+  await hall
   await Promise.all([region('town'),region('opposite'),region('trees')])
   await region('taxi')
  })()
- const result=await Promise.allSettled([indoor,town,surfacesFrom('paving')])
+ const result=await Promise.allSettled([indoor,fleet,town,surfacesFrom('paving')])
  if(result.some(t=>t.status==='rejected')){bad(result.find(t=>t.status==='rejected').reason);return}
  stats.loaded=performance.now()
  const preload=new Set()
