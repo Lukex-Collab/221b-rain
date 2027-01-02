@@ -197,6 +197,25 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
  .host-credit #special{bottom:calc(100% + 7px)}
  .host-credit #special button{min-height:40px;height:40px}
 }
+
+/* The alternative site remains usable before the 3D bundle arrives. */
+#entryLinks{display:flex;align-items:center;justify-content:center;gap:14px;flex-wrap:wrap}
+.siteLink{display:inline-flex;align-items:center;justify-content:center;color:var(--gold);min-height:44px;cursor:pointer;touch-action:manipulation;pointer-events:auto;white-space:nowrap}
+.siteLink:focus-visible{outline:2px solid var(--gold);outline-offset:1px;border-radius:6px}
+#mirrorStart{font-size:15px;gap:7px;text-underline-offset:4px;padding:0 9px}
+#mirrorStart svg{width:16px;height:16px}
+#tools{z-index:2}
+#drawer .siteLink{justify-content:flex-start;gap:14px;padding:0 14px;border-radius:8px;font-size:14px;text-decoration:none}
+#drawer .siteLink:hover,#drawer .siteLink:active{background:#ffe2a816;color:#ffdb97}
+@media (max-height:446px) and (min-width:340px){
+ #tools #drawer{width:min(286px,94vw);grid-template-columns:repeat(2,1fr);max-height:calc(100dvh - 80px)}
+ #tools #drawer button{padding:0 9px;gap:10px;white-space:nowrap}
+ #drawer .siteLink{grid-column:1/-1;border-top:1px solid #eacda730;border-radius:0;justify-content:center;gap:8px}
+}
+@media(max-height:360px){
+ #loading h1{margin:8px 0 16px}
+ #loadText{margin-block:8px 3px}
+}
 </style>
 <script>window.startGroups={"first":[191450,"9c8f7403bf5950b"],"street":[725939,"a484d0e8f71eb4b"]};
 // Use only a known public mirror with an exact SHA-256 match for each path.
@@ -270,6 +289,7 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
   <div id="drawer" hidden>
    <button id="photo" title="拍照" data-icon="camera"></button><button id="eye" title="切换视角" data-icon="eye"></button>
    <button id="sound" title="开启声音" data-icon="mute"></button><button id="full" title="全屏" data-icon="full"></button>
+   <a id="mirrorMenu" class="siteLink" href="https://221b-rain-london.netlify.app/?v=022b" rel="noopener noreferrer" target="_blank" title="在新标签页打开备用链接"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L9 15M10 5H5a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 5 20h12A1.5 1.5 0 0 0 18.5 18.5V14"/></svg>备用链接</a>
   </div>
  </div>
  <div id="pad" aria-label="移动摇杆"><b></b><div id="stick"></div></div>
@@ -278,7 +298,7 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
 </main>
 <div id="modal" hidden><section id="sheet"><div class="heading"><h2 id="heading"></h2><button id="close" title="关闭" data-icon="close"></button></div><div id="content"></div></section></div>
 <div id="notice" hidden></div><div id="flash"></div>
-<div id="loading"><div><span>BAKER STREET &nbsp; · &nbsp; LONDON</span><h1>221B <em>雨夜</em></h1><div class="rail"><i id="progress"></i></div><p id="loadText">点亮贝克街的路灯</p><button hidden id="retry">重新进入</button></div></div>
+<div id="loading"><div><span>BAKER STREET &nbsp; · &nbsp; LONDON</span><h1>221B <em>雨夜</em></h1><div class="rail"><i id="progress"></i></div><p id="loadText">点亮贝克街的路灯</p><div id="entryLinks"><button hidden id="retry">重新进入</button><a id="mirrorStart" class="siteLink" href="https://221b-rain-london.netlify.app/?v=022b" rel="noopener noreferrer">打开备用链接<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L9 15M10 5H5a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 5 20h12A1.5 1.5 0 0 0 18.5 18.5V14"/></svg></a></div></div></div>
 <script>function loadError(message){
  const cover=document.getElementById('loading')
  if(!cover)return
@@ -298,7 +318,15 @@ document.getElementById('view').addEventListener('webglcontextlost',e=>{
 setTimeout(()=>{if(!document.getElementById('loading').hidden)document.getElementById('retry').hidden=false},30000)
 document.getElementById('retry').onclick=()=>location.reload()
 
-if(window.rainMirror){const a=document.createElement('a');a.textContent='改用备用入口';a.href=window.rainMirror;a.rel='noreferrer';a.style.cssText='display:block;margin:1em auto;color:#f4d49a;font-size:15px;text-decoration:underline;pointer-events:auto';const show=()=>{if(!document.getElementById('loading').hidden)document.getElementById('retry').parentElement.append(a)};setTimeout(show,8500);new MutationObserver(show).observe(document.getElementById('retry'),{attributes:true,attributeFilter:['hidden']})}</script>
+// Same distribution on both hosts. Never link the backup to itself.
+if(location.hostname==='221b-rain-london.netlify.app'){
+ const start=document.getElementById('mirrorStart'),menu=document.getElementById('mirrorMenu')
+ start.href=menu.href='https://lukex-collab.github.io/221b-rain/?v=022b'
+ start.firstChild.textContent='返回主站'
+ menu.lastChild.textContent='返回主站'
+ menu.title='在新标签页打开主站'
+}
+</script>
 <script>;(async function startRain(){
  const path='rain.js?v=9674ff0e2d08923', controller=new AbortController()
  const fail=()=>loadError('连接暂时中断，请重试或使用备用入口')
