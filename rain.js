@@ -6022,8 +6022,25 @@ function runnerPenalty(a,b){
  const dist=b>9.24?Math.abs(b-9.48):Math.abs(a-(a<.65?.015:1.33))
  return Math.max(0,dist-.055)*(b>9.24?1.24:.84)
 }
+// Route around the lower newel on the ground floor. A player under the
+// return flight cannot join a point on the flight directly above them.
+function clearNewel(dt,dx,dy){
+ const speed=stairSpeed()*dt*Math.min(1,Math.hypot(dx,dy))
+ const u=.012-x,v=5.926-y,scale=speed/Math.max(speed,Math.hypot(u,v)),n=Math.ceil(speed/.024)
+ for(let j=0;j<n;j++)move(u*scale/n,v*scale/n)
+}
 function carpetInput(dt,dx,dy){
- if(aiming||Math.abs(sx)>.42||Math.abs(sy)<.105||x<-.58||x>1.94||y< -1.84||
+ const hall=heightHint<1.55&&y>.12&&y<8.7&&x<.66
+ const approaching=heightHint===0&&y>5.31&&x>.295&&x<1.92
+ // Assist diagonal thumb input and simultaneous camera drags without
+ // capturing deliberate lateral steps. Releasing the stick still stops.
+ const axial=Math.abs(sy)>.08&&Math.abs(sx)<=1.13*Math.abs(sy)
+ if(approaching&&axial&&Math.abs(dy)>.34*Math.hypot(dx,dy)){
+   clearNewel(dt,dx,dy)
+   return true
+ }
+ const sweeping=aiming&&hall&&Math.abs(dy)>.43*Math.hypot(dx,dy)
+ if((aiming&&!sweeping)||(!axial&&Math.abs(sx)>.42)||Math.abs(sy)<.105||x<-.58||x>1.94||y< -1.84||
     (heightHint>3.18&&y<4.23)||(y<.19&&door<1.39))return false
  let match=Infinity,index=-1,along=0
  for(let i=0;i<guideSegments.length;i++){
@@ -6036,7 +6053,7 @@ function carpetInput(dt,dx,dy){
  if(index<0||match>.55**2)return false
  const s=guideSegments[index],axis=(s.a*dx+s.b*dy)/Math.hypot(dx,dy)
  let direction=Math.sign(axis)
- if(Math.abs(axis)<.48){
+ if(Math.abs(axis)<(hall?.34:.48)){
   // A player already facing the end wall may have overshot the first bend.
   if(y>9.21&&dy>.15&&Math.abs(x-.66)>.23)direction=x<.66?1:-1
   else return false
@@ -6055,8 +6072,9 @@ function carpetInput(dt,dx,dy){
  const oldX=x,oldY=y
  for(let i=0;i<steps;i++)move((u-oldX)*speed/(len*steps),(v-oldY)*speed/(len*steps))
  if(Math.hypot(x-oldX,y-oldY)<.00001)return false
+ if(aiming)return true
  const [lookX,lookY]=ahead(y>8.56?.426:.63)
- const angle=Math.atan2(lookX-x,lookY-y)+(sy<0?pi:0)
+ const angle=(hall?Math.atan2(direction*s.a,direction*s.b):Math.atan2(lookX-x,lookY-y))+(sy<0?pi:0)
  yaw=approach(yaw,angle,1-Math.exp(-dt*10))
  const lookUp=direction*Math.sign(sy)>0
  pitch+=((y>6.14&&y<9.24?(lookUp?.064:-.31):-.07)-pitch)*(1-Math.exp(-dt*4.2))
@@ -6685,6 +6703,11 @@ function boomClear(px,py,pz,dx,dy,dz,distance){
   const u=px+dx*k,v=-pz-dz*k,h=py+dy*k
   if(v>9.84||v< -13.68||u< -20.35||u>20.35||v>0&&h>6.45)return Math.max(.11,k-.11)
   if(closed&&Math.abs(v)<.14&&Math.abs(u)<.61&&h<2.5)return Math.max(.11,k-.11)
+  // The open leaf also blocks the shoulder camera beside the letter chest.
+  if(!closed&&v>-.21&&v<1.22&&h<2.53){
+   const a=u+.461,c=Math.cos(door),s=Math.sin(door)
+   if(Math.abs(c*a+s*v-.461)<.594&&Math.abs(c*v-s*a)<.145)return Math.max(.11,k-.11)
+  }
   for(let j=0;j<walls.length;j++){
    const w=walls[j]
    if(Math.abs(h-w[2])>w[5]*.5+.078)continue
@@ -7051,6 +7074,7 @@ function controls(){
  if($('place').textContent!==name)$('place').textContent=name
  $('use').disabled=!!(life.mode==='meal'&&life.source)||life.leaving
  let help=auto?'正在前往'+spots[auto.id][0]+' · 拨动摇杆接管':vehicle==='car'?Math.abs(Math.round(carState.speed*3.6))+' km/h　'+(gameTime<guideUntil?'前后行驶 · 左右转向':'贝克街巡逻'):vehicle==='air'?Math.round(airState.y)+' m　'+(gameTime<guideUntil?'左右转向 · 长按升降':'空中巡逻'):life.mode?'':gameTime<guideUntil?'左侧移动 · 滑动环顾 · 点罗盘选地点':''
+ if(loadingPassage)help=auto?'室内加载中，完成后继续前进':'室内加载中，请稍候'
  if($('guide').textContent!==help)$('guide').textContent=help
  updateSpecial(k)
 }
@@ -7122,7 +7146,7 @@ function maskScene(){
  rain.visible=outside||y<4
  rain.position.y=vehicle==='air'?cam.position.y-8:0
 }
-let resizeCooldown=0,notified=false,economy=false
+let resizeCooldown=0,loadingPassage=false,economy=false
 // Stage buffers in small groups. The temporary scene shares GPU buffers and
 // materials with the rooms but never moves objects out of the playable scene.
 async function prewarmRooms(){
@@ -7151,14 +7175,17 @@ function frame(now){
  let elapsed=now-last;last=now
  const dt=clamp(elapsed/1000,.001,.056)
  gameTime+=dt;padTick(dt)
+ // Only pause at the threshold of a missing section, never on the way out.
+ const along=sy*Math.cos(yaw)-sx*Math.sin(yaw)
+ const up=heightHint>2.58
+ loadingPassage=!vehicle&&!life.mode&&(!zones.house&&y>-.52||!stairSet&&y>5.85&&heightHint<.3||!homeReady&&up)&&
+   (auto?spots[auto.id]?.[5]>1:up?along<0:along>0)
  if(life.mode){
   if((sx||sy)&&!life.leaving)finishLife()
   walking=0;perform(dt)
  }else if(vehicle)drive(dt)
- else if((!zones.house&&y>-.52||!homeReady&&y>5.85&&heightHint<.3)&&(auto||sy*Math.cos(yaw)-sx*Math.sin(yaw)>0)){
-   walking=0
-   if(!notified){notify('室内正在载入，准备好后可继续前进');notified=true}
- }else walkingTick(dt)
+ else if(loadingPassage)walking=0
+ else walkingTick(dt)
  let before=door;swing(dt)
  if((target===0&&before>0&&door===0)||(before===0&&door>0))modeLabel='refresh'
  engines(gameTime,dt);viewTick(dt);controls();audioTick(gameTime)
@@ -7206,11 +7233,11 @@ async function boot(){
  const hall=region('house'),fleet=loadFleet()
  const indoor=(async()=>{
   await hall
-  await Promise.all([surfacesFrom('interior'),region('parlour'),region('lab'),binary('occlusion').then(buf=>{
+  await Promise.all([surfacesFrom('interior').then(installHall),region('parlour'),region('lab'),binary('occlusion').then(buf=>{
     volume.dispose();volume.image={width:112,height:160,depth:52,data:new Uint8Array(buf,0,112*160*52)};volume.needsUpdate=true
     contactTex.dispose();contactTex.image={width:560,height:800,data:new Uint8Array(buf,112*160*52)};contactTex.needsUpdate=true
   })])
-  await next();await installHall();props=await makeProps();meal=makeMeal();meal.p.updateMatrixWorld(true);homeReady=true
+  await next();props=await makeProps();meal=makeMeal();meal.p.updateMatrixWorld(true);homeReady=true
  })()
  const town=(async()=>{
   await hall

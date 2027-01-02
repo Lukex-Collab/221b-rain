@@ -223,7 +223,7 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
  const a='https://221b-rain-london.netlify.app/', b='https://lukex-collab.github.io/221b-rain/'
  const here=new URL('./',location.href).href
  const mirror=here===b?a:location.protocol==='https:'?b:''
- const digests={"blocks/first.bin?v=9c8f7403bf5950b":"sha256-nI90A79ZULG244h0sbmnQjSforQLFng2/xKI1IG5CXQ=","blocks/fleet.bin?v=03513db3e20df73":"sha256-A1E9s+IN9zjY+AgtEaRwXjr3b7BCYomkqKljKG7SIFM=","blocks/house.bin?v=c3c11abb60c52d4":"sha256-w8Eau2DFLUYDXpQGvKSuQI+a8/UTyHU9CtuA7jeOfwM=","blocks/interior.bin?v=ba1cb6c6cefab1b":"sha256-uhy2xs76sbKw+AIE4JIxFxiq6a2tKrQ6ONokmq/y41c=","blocks/lab.bin?v=33d72e6811b0c8b":"sha256-M9cuaBGwyLAmXkoZkTvJbOOsiKXAxw6rT+kAzs5R6rE=","blocks/occlusion.bin?v=491f83e8457073f":"sha256-SR+D6EVwc/kdYyj700jw7jSMbONU8h25yR16b4yOLDc=","blocks/opposite.bin?v=74d82b771b11815":"sha256-dNgrdxsRgVQ/RXY4ZlbbWu0FusL+57PHi34962R8WNI=","blocks/parlour.bin?v=8354885323abdc3":"sha256-g1SIUyOr3DZc0EpH/iLNPBskj1QzyK47wM6HB2bV+dQ=","blocks/paving.bin?v=1b740ba0cb98c73":"sha256-G3QLoMuYxzYiTKx8XlafHbXK5UqmbuHFGbO76Evhwng=","blocks/street.bin?v=a484d0e8f71eb4b":"sha256-pITQ6PcetLyopYTQJoqEadeqs3CZMXye6h3NUXsHhac=","blocks/taxi.bin?v=1a96349134f3c61":"sha256-GpY0kTTzxhUCs4Qf1g1Aj0ILDpWPPXsZFJCCSxWx06w=","blocks/town.bin?v=e115ea6bfd28198":"sha256-4RXqa/0oGYlK3SmSAUqZ5zR6DA+jXAFtXA11It+Ar8Q=","blocks/trees.bin?v=e5455febdad7758":"sha256-5UVf69rXdYP5ili14SJV19K0jQ6GNHY5RX8Vd2Np3ng=","rain.js?v=9674ff0e2d08923":"sha256-lnT/Di0IkjuplbKuh1xO32idQQefhI8YuvI61QMuNek="}
+ const digests={"blocks/first.bin?v=9c8f7403bf5950b":"sha256-nI90A79ZULG244h0sbmnQjSforQLFng2/xKI1IG5CXQ=","blocks/fleet.bin?v=03513db3e20df73":"sha256-A1E9s+IN9zjY+AgtEaRwXjr3b7BCYomkqKljKG7SIFM=","blocks/house.bin?v=c3c11abb60c52d4":"sha256-w8Eau2DFLUYDXpQGvKSuQI+a8/UTyHU9CtuA7jeOfwM=","blocks/interior.bin?v=ba1cb6c6cefab1b":"sha256-uhy2xs76sbKw+AIE4JIxFxiq6a2tKrQ6ONokmq/y41c=","blocks/lab.bin?v=33d72e6811b0c8b":"sha256-M9cuaBGwyLAmXkoZkTvJbOOsiKXAxw6rT+kAzs5R6rE=","blocks/occlusion.bin?v=491f83e8457073f":"sha256-SR+D6EVwc/kdYyj700jw7jSMbONU8h25yR16b4yOLDc=","blocks/opposite.bin?v=74d82b771b11815":"sha256-dNgrdxsRgVQ/RXY4ZlbbWu0FusL+57PHi34962R8WNI=","blocks/parlour.bin?v=8354885323abdc3":"sha256-g1SIUyOr3DZc0EpH/iLNPBskj1QzyK47wM6HB2bV+dQ=","blocks/paving.bin?v=1b740ba0cb98c73":"sha256-G3QLoMuYxzYiTKx8XlafHbXK5UqmbuHFGbO76Evhwng=","blocks/street.bin?v=a484d0e8f71eb4b":"sha256-pITQ6PcetLyopYTQJoqEadeqs3CZMXye6h3NUXsHhac=","blocks/taxi.bin?v=1a96349134f3c61":"sha256-GpY0kTTzxhUCs4Qf1g1Aj0ILDpWPPXsZFJCCSxWx06w=","blocks/town.bin?v=e115ea6bfd28198":"sha256-4RXqa/0oGYlK3SmSAUqZ5zR6DA+jXAFtXA11It+Ar8Q=","blocks/trees.bin?v=e5455febdad7758":"sha256-5UVf69rXdYP5ili14SJV19K0jQ6GNHY5RX8Vd2Np3ng=","rain.js?v=ad0d0c7ccd67b35":"sha256-rQ0MfM1ns1+3Qt9u5flpj75sFPIjmcWHOChpZg45tKI="}
  window.fetchRain=async function(path,outer){
   if(!mirror||!Object.hasOwnProperty.call(digests,path))return fetch(path,{signal:outer,integrity:digests[path]})
   let timer,controllers=[],done=false
@@ -255,7 +255,7 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
  window.rainMirror=mirror
 })()
 
-;window.rainEntryHash="sha256-lnT/Di0IkjuplbKuh1xO32idQQefhI8YuvI61QMuNek=";
+;window.rainEntryHash="sha256-rQ0MfM1ns1+3Qt9u5flpj75sFPIjmcWHOChpZg45tKI=";
 // Start first-frame downloads while the renderer script is still in transit.
 ;(function(){
  if(window.__included)return
@@ -289,7 +289,7 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
   <div id="drawer" hidden>
    <button id="photo" title="拍照" data-icon="camera"></button><button id="eye" title="切换视角" data-icon="eye"></button>
    <button id="sound" title="开启声音" data-icon="mute"></button><button id="full" title="全屏" data-icon="full"></button>
-   <a id="mirrorMenu" class="siteLink" href="https://221b-rain-london.netlify.app/?v=022b" rel="noopener noreferrer" target="_blank" title="在新标签页打开备用链接"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L9 15M10 5H5a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 5 20h12A1.5 1.5 0 0 0 18.5 18.5V14"/></svg>备用链接</a>
+   <a id="mirrorMenu" class="siteLink" href="https://221b-rain-london.netlify.app/?v=023" rel="noopener noreferrer" target="_blank" title="在新标签页打开备用链接"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L9 15M10 5H5a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 5 20h12A1.5 1.5 0 0 0 18.5 18.5V14"/></svg>备用链接</a>
   </div>
  </div>
  <div id="pad" aria-label="移动摇杆"><b></b><div id="stick"></div></div>
@@ -298,7 +298,7 @@ body{font-size:14px}#brand small{margin-top:4px}#pad{width:clamp(92px,26vh,124px
 </main>
 <div id="modal" hidden><section id="sheet"><div class="heading"><h2 id="heading"></h2><button id="close" title="关闭" data-icon="close"></button></div><div id="content"></div></section></div>
 <div id="notice" hidden></div><div id="flash"></div>
-<div id="loading"><div><span>BAKER STREET &nbsp; · &nbsp; LONDON</span><h1>221B <em>雨夜</em></h1><div class="rail"><i id="progress"></i></div><p id="loadText">点亮贝克街的路灯</p><div id="entryLinks"><button hidden id="retry">重新进入</button><a id="mirrorStart" class="siteLink" href="https://221b-rain-london.netlify.app/?v=022b" rel="noopener noreferrer">打开备用链接<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L9 15M10 5H5a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 5 20h12A1.5 1.5 0 0 0 18.5 18.5V14"/></svg></a></div></div></div>
+<div id="loading"><div><span>BAKER STREET &nbsp; · &nbsp; LONDON</span><h1>221B <em>雨夜</em></h1><div class="rail"><i id="progress"></i></div><p id="loadText">点亮贝克街的路灯</p><div id="entryLinks"><button hidden id="retry">重新进入</button><a id="mirrorStart" class="siteLink" href="https://221b-rain-london.netlify.app/?v=023" rel="noopener noreferrer">打开备用链接<svg viewBox="0 0 24 24" aria-hidden="true"><path d="M14 4h6v6m0-6L9 15M10 5H5a1.5 1.5 0 0 0-1.5 1.5v12A1.5 1.5 0 0 0 5 20h12A1.5 1.5 0 0 0 18.5 18.5V14"/></svg></a></div></div></div>
 <script>function loadError(message){
  const cover=document.getElementById('loading')
  if(!cover)return
@@ -321,14 +321,14 @@ document.getElementById('retry').onclick=()=>location.reload()
 // Same distribution on both hosts. Never link the backup to itself.
 if(location.hostname==='221b-rain-london.netlify.app'){
  const start=document.getElementById('mirrorStart'),menu=document.getElementById('mirrorMenu')
- start.href=menu.href='https://lukex-collab.github.io/221b-rain/?v=022b'
+ start.href=menu.href='https://lukex-collab.github.io/221b-rain/?v=023'
  start.firstChild.textContent='返回主站'
  menu.lastChild.textContent='返回主站'
  menu.title='在新标签页打开主站'
 }
 </script>
 <script>;(async function startRain(){
- const path='rain.js?v=9674ff0e2d08923', controller=new AbortController()
+ const path='rain.js?v=ad0d0c7ccd67b35', controller=new AbortController()
  const fail=()=>loadError('连接暂时中断，请重试或使用备用入口')
  const timer=setTimeout(()=>controller.abort(),26000)
  try {
