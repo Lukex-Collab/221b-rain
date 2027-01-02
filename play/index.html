@@ -5391,7 +5391,7 @@ naiwaData.bytes='H4sIAAAAAAACChyWeZjN5fvHP2ff9zNnKmMb25gZ28QII7vWCWXpq9DeVEhSUdF
 // actual distance travelled; no animation tracks or surrounding sets are imported.
 function createNaiwa(){
  const root=node(scene),trunk=node(root)
- root.name='奶蛙';root.scale.setScalar(.515)
+ root.name='奶蛙';root.scale.setScalar(.414)
  const bin=fflate.gunzipSync(dataBytes(naiwaData.bytes))
  let off=0
  const take=(type,n)=>{let v=new type(bin.buffer,bin.byteOffset+off,n);off+=n*type.BYTES_PER_ELEMENT;return v}
@@ -5532,7 +5532,7 @@ function createNaiwa(){
   speed=clamp(speed,0,3.3)
   pace+=(speed-pace)*(1-Math.exp(-dt*(speed>pace?13:10)))
   motion+=(clamp(speed*.92,0,1)-motion)*(1-Math.exp(-dt*11))
-  const brisk=smoothstep(pace,1.35,3.08),hz=(.56+1.03*Math.sqrt(pace))*smoothstep(pace,0,.12)
+  const brisk=smoothstep(pace,1.35,3.08),hz=(.59+1.18*Math.sqrt(pace))*smoothstep(pace,0,.12)
   phase=(phase+dt*hz)%1
   const stance=.555-.225*brisk,stride=pace/(unit*Math.max(.67,hz))
   const angle=turn*(phase-stance*.5),sway=Math.cos(angle)*motion,breath=Math.sin(time*2.6)
@@ -5571,8 +5571,8 @@ function createNaiwa(){
     elbow.lerp(elbowTarget.set(sign*.728,1.4,.14),seat)
     wrist.lerp(armTarget.set(sign*.29,1.79,.69),rest)
     elbow.lerp(elbowTarget.set(sign*.524,1.58,.5),rest)
-    wrist.lerp(armTarget.set(sign*.41,1.59,.60),lean)
-    elbow.lerp(elbowTarget.set(sign*.66,1.55,.38),lean)
+    wrist.lerp(armTarget.set(sign*.387,1.88,.44),lean)
+    elbow.lerp(elbowTarget.set(sign*.66,1.69,.28),lean)
     wrist.lerp(armTarget.set(sign*1.17,1.67,.09),tucked)
     elbow.lerp(elbowTarget.set(sign*.78,1.59,.03),tucked)
     if(held>0||L.reach>0){
@@ -5611,6 +5611,23 @@ function createNaiwa(){
    const ground=y>0&&heightHint>3.3&&y<6.66?3.4:y>0&&heightHint<.1&&y<6.25?0:height(wx,-wz),level=clamp(ground-visualH,-.12,.12)/unit
    foot.position.set(fx,leg.c.y+level+lift,fz)
    foot.rotation.set(roll,-sign*.38*motion,0,'YXZ')
+   // Put the supporting sole on a real tread, then lift over the brass nosing.
+   // Both feet follow distance along the runner, also when stepping backwards.
+   if(y>6.18&&y<9.36&&x<1.99&&x>-.54&&Math.abs(cs)>.62){
+    const up=x<.65,run=up?1:-1,idx=up?(y-6.42)/.30:(9.15-y)/.30,count=up?9:8
+    const mix=smoothstep(idx,-.35,.35)*(1-smoothstep(idx,count-.37,count+.23))*smoothstep(Math.abs(cs),.62,.94)
+    const d=((idx-(sign===1?.5:1.5)+21)%2)-1
+    const swing=smoothstep(Math.abs(d),.46,1.54)
+    const centre=idx-d+2*Math.sign(d)*swing
+    const delta=(centre-idx)*.30
+    const clearance=Math.sin(pi*swing)
+    const sole=(up?0:1.8)+clamp((centre+.5)*.2,0,.2*count)+.159*clearance
+    const z=clamp(-run*delta*cs-.055,-.235,.188)
+    const stairY=clamp(sole-visualH,-.165,.208)/unit
+    foot.position.z+=mix*(z/unit-foot.position.z)
+    foot.position.y+=mix*(leg.c.y+stairY-foot.position.y)
+    foot.rotation.x*=1-mix
+   }
    if(seat){
     foot.position.lerp(footTarget.set(sign*.34,.397+.058*Math.sin(time*2.57+sign),.79),seat)
     foot.position.lerp(footTarget.set(-.34+sign*.147,.596+sign*.14,.68),rest)
@@ -6184,6 +6201,65 @@ const approach=(a,b,s)=>a+Math.atan2(Math.sin(b-a),Math.cos(b-a))*s
 const standing=()=>y>.02?(heightHint>3.19?(y>5.5?(x<2?'楼梯间':'二楼厨房'):'二楼客厅'):heightHint>.03?'楼梯间':'一楼门厅'):'伦敦 · 贝克街'
 const area=()=>vehicle==='air'?'伦敦 · 夜航':vehicle==='car'?'贝克街 · 巡逻':standing()
 // Small A* navigation mesh sampled on demand. Every edge uses the same leaf and stair checks as walking.
+// The carpet centre line guides forward input through the two opposing flights.
+// Values are navigation coordinates in metres, in the same space as floorAt.
+const runner=[[0.045,-1.85],[0.045,0.82],[0.07,2.6],[0.025,4.04],[0.012,6.36],[0.012,8.97],[0.06,9.29],[0.205,9.425],[0.401,9.48],[0.941,9.48],[1.15,9.43],[1.277,9.293],[1.33,8.99],[1.33,6.75],[1.471,5.57],[1.57,4.53],[1.746,4.22],[2.4,3.61]]
+const guideSegments=runner.slice(1).map(([u,v],i)=>{
+ const [px,py]=runner[i],length=Math.hypot(u-px,v-py)
+ return {px,py,length,a:(u-px)/length,b:(v-py)/length}
+})
+const bound=(n,lo=0,hi=1)=>Math.max(lo,Math.min(hi,n))
+const curve01=t=>{t=bound(t);return t*t*(3-2*t)}
+function stairSpeed(){
+ if(x<-.61||x>1.99||y<5.8)return 2.065
+ return 2.065-.84*curve01((y-5.8)/.68)-.29*curve01((y-8.62)/.59)
+}
+function runnerPenalty(a,b){
+ if(b<6.16||a>1.98)return 0
+ const dist=b>9.24?Math.abs(b-9.48):Math.abs(a-(a<.65?.015:1.33))
+ return Math.max(0,dist-.055)*(b>9.24?1.24:.84)
+}
+function carpetInput(dt,dx,dy){
+ if(aiming||Math.abs(sx)>.42||Math.abs(sy)<.105||x<-.58||x>1.94||y< -1.84||
+    (heightHint>3.18&&y<4.23)||(y<.19&&door<1.39))return false
+ let match=Infinity,index=-1,along=0
+ for(let i=0;i<guideSegments.length;i++){
+  const {a,b,px,py,length}=guideSegments[i]
+  if(y<9.14&&((i<=6&&x>.65)||(i>=10&&x<.65)))continue
+  const t=bound((x-px)*a+(y-py)*b,0,length)
+  const d=(x-px-a*t)**2+(y-py-b*t)**2
+  if(d<match){index=i;along=t;match=d}
+ }
+ if(index<0||match>.55**2)return false
+ const s=guideSegments[index],axis=(s.a*dx+s.b*dy)/Math.hypot(dx,dy)
+ let direction=Math.sign(axis)
+ if(Math.abs(axis)<.48){
+  // A player already facing the end wall may have overshot the first bend.
+  if(y>9.21&&dy>.15&&Math.abs(x-.66)>.23)direction=x<.66?1:-1
+  else return false
+ }
+ if(direction<0&&y<.44&&door<1.42)return false
+ function ahead(range){
+  let i=index,t=along+range*direction
+  while(t>guideSegments[i].length&&i<guideSegments.length-1){t-=guideSegments[i].length;i++}
+  while(t<0&&i>0)t+=guideSegments[--i].length
+  const k=guideSegments[i]
+  return [k.px+k.a*t,k.py+k.b*t]
+ }
+ const [u,v]=ahead(y>8.8?.173:.332)
+ const speed=stairSpeed()*dt*Math.min(1,Math.hypot(dx,dy))
+ const len=Math.max(.001,Math.hypot(u-x,v-y)),steps=Math.ceil(speed/.025)
+ const oldX=x,oldY=y
+ for(let i=0;i<steps;i++)move((u-oldX)*speed/(len*steps),(v-oldY)*speed/(len*steps))
+ if(Math.hypot(x-oldX,y-oldY)<.00001)return false
+ const [lookX,lookY]=ahead(y>8.56?.426:.63)
+ const angle=Math.atan2(lookX-x,lookY-y)+(sy<0?pi:0)
+ yaw=approach(yaw,angle,1-Math.exp(-dt*10))
+ const lookUp=direction*Math.sign(sy)>0
+ pitch+=((y>6.14&&y<9.24?(lookUp?.064:-.31):-.07)-pitch)*(1-Math.exp(-dt*4.2))
+ return true
+}
+
 function pathTo(X,Y,H,doorAngle=door){
  const start={u:x,v:y,h:heightHint,g:0,f:0},heap=[start],seen=new Map(),step=.126
  const score=(a,b,h)=>{
@@ -6216,7 +6292,7 @@ function pathTo(X,Y,H,doorAngle=door){
   }
   for(let i=-1;i<=1;i++)for(let j=-1;j<=1;j++){
     if(!i&&!j)continue
-    let a=p.u+i*step,b=p.v+j*step,g=p.g+(i&&j?.1782:step)
+    let a=p.u+i*step,b=p.v+j*step,g=p.g+(i&&j?.1782:step)+runnerPenalty(a,b)
     if(Y<0&&y<0&&b>-.14)continue
     if(Y>0&&y>0&&b<.08)continue
     if(Math.abs(a)>.32&&b<.21&&b>-.21)continue
@@ -6266,7 +6342,7 @@ function walkingTick(dt){
  let oldX=x,oldY=y
  if(auto){
    if(target>0&&door<1.47&&distTo(0,.35)<1.69){walking=0;if(doorBlocked(x,y,heightHint,door+.018)){auto=null;notify('请向后退一点，让门扇打开')}return}
-   let len=dt*(y<0?3.04:2.02),p=auto.path
+   let len=dt*(y<0?3.04:Math.min(2.02,stairSpeed())),p=auto.path
    if(p.length){
      const forward=p[Math.min(p.length-1,6)]
      const a=Math.atan2(forward.u-x,forward.v-y)
@@ -6292,8 +6368,10 @@ function walkingTick(dt){
    }
  }else if(sx||sy){
    let dx=(Math.sin(yaw)*sy+Math.cos(yaw)*sx),dy=(Math.cos(yaw)*sy-Math.sin(yaw)*sx)
-   let d=(y<-.7?3.15:2.065)*dt,n=Math.ceil(d/.035)
-   for(let i=0;i<n;i++)move(dx*d/n,dy*d/n)
+   if(!carpetInput(dt,dx,dy)){
+    let d=(y<-.7?3.15:stairSpeed())*dt,n=Math.ceil(d/.035)
+    for(let i=0;i<n;i++)move(dx*d/n,dy*d/n)
+   }
  }
  walking=distTo(oldX,oldY)/dt
  if(walking>.04)face=approach(face,Math.atan2(x-oldX,oldY-y),1-Math.exp(-dt*15))
@@ -6370,7 +6448,7 @@ function viewTick(dt){
   }
   if(first){d=offset=0}
   lift=.012*Math.sin(gameTime*11)*Math.min(walking,1)
-  cam.position.set(x-m*d+n*offset,visualH+(first?1.495:1.64)+lift,-y+n*d+m*offset)
+  cam.position.set(x-m*d+n*offset,visualH+(first?1.495:1.535)+lift,-y+n*d+m*offset)
   cam.rotation.set(first?pitch:clamp(pitch-.262,-1.45,1.12),-yaw,0,'YXZ')
  }
  naiwa.root.visible=!vehicle&&(!first||!!life.mode)
@@ -6763,13 +6841,13 @@ function performPosition(root){
  root.rotation.y=approach(L.origin,L.dir,t)
  if(m==='sofa'){
   const hop=Math.sin(pi*t)
-  root.position.set(ll(x,.199,t)-.25*hop,3.4+.175*t+.43*hop+.174*r,-ll(y,3.12-.45*r,t)+.21*hop)
- }else if(m==='window')root.position.set(ll(x,4.04,t),3.4,-ll(y,.693,t))
+  root.position.set(ll(x,.199,t)-.25*hop,3.4+.238*t+.452*hop+.151*r,-ll(y,3.12-.39*r,t)+.21*hop)
+ }else if(m==='window')root.position.set(ll(x,4.04,t),3.4,-ll(y,.629,t))
  else if(m==='puddle'){root.position.y+=L.hop;root.rotation.y+=.19*Math.sin(pi*t)}
  if(L.source){
    const up=L.sip,kind=L.kind
-   const tip=kind==='cup'?.513:.464
-   L.grip.set(.018,ll(1.64,kind==='cup'?2.16:2.24,up)+.009*Math.sin(gameTime*3),ll(.826,tip,up))
+   const tip=kind==='cup'?.542:.482
+   L.grip.set(.018,ll(L.food>=0?2.042:L.mode==='hold'?1.86:1.66,kind==='cup'?2.16:2.24,up)+.009*Math.sin(gameTime*3),ll(.826,tip,up))
    if(kind==='candle')L.grip.y+=.12
    if(kind==='letter'||kind==='book')L.grip.z+=.045
  }
@@ -6816,13 +6894,15 @@ function boomClear(px,py,pz,dx,dy,dz,distance){
 }
 function followIndoor(dt){
  const stair=heightHint<3.32||x<2&&y>5.3,wide=cam.aspect>1.6
- const distance=stair?1.79:wide?2.23:2.03
- const t=clamp(.272-pitch,-.48,.88),s=Math.sin(yaw),c=Math.cos(yaw),cs=Math.cos(t),lift=Math.sin(t)
- const dx=-s*cs,dz=c*cs,pY=visualH+(stair?.92:.847)
+ const distance=stair?2.16:wide?2.23:2.03
+ const landing=stair?ease(y,7.62,9.48):0
+ const tilt=stair?clamp(.32-pitch,-.28,.81):clamp(.272-pitch,-.48,.88)
+ const t=tilt+landing*(1.365-tilt),s=Math.sin(yaw),c=Math.cos(yaw),cs=Math.cos(t),lift=Math.sin(t)
+ const dx=-s*cs,dz=c*cs,pY=visualH+(stair?.712:.744)
  const reach=boomClear(x,pY,-y,dx,lift,dz,distance)
  boom=Math.min(reach,boom+(distance-boom)*(1-Math.exp(-dt*7)))
  const pov=1-ease(boom,.36,1.12)
- let offset=(stair?.048:.22)*ease(boom,.8,1.96)
+ let offset=(stair?.026:.207)*ease(boom,.8,1.96)
  if(offset>0&&boomClear(x,pY,-y,dx+c*offset/boom,lift,dz+s*offset/boom,boom+.09)<boom)offset=0
  cam.position.set(x+dx*boom*(1-pov)+c*offset,pY+lift*boom*(1-pov)+.39*pov,-y+dz*boom*(1-pov)+s*offset)
  cam.rotation.set(-t*(1-pov)+pov*pitch,-yaw,0,'YXZ')
@@ -6834,15 +6914,15 @@ function lifeCamera(root){
  if(m==='puddle'){const a=L.amount;cam.position.lerp(V(root.position.x-1.49,1.17,root.position.z+2.25),a);homeQ.copy(cam.quaternion);cam.lookAt(root.position.x,.512,root.position.z);cam.quaternion.slerp(homeQ,1-a);return}
  const sofa=m==='sofa',kitchen=y>5.5,win=m==='window',wide=cam.aspect>1.65
  let theta=sofa?1.44:win?2.20:kitchen?(m==='meal'?-2.94:2.96):L.dir
- let distance=sofa?1.96:win?1.59:1.78
- let high=sofa?1.26:win?1.22:1.38
+ let distance=sofa?1.88:win?1.52:1.66
+ let high=sofa?1.175:win?1.19:1.34
  if(m==='hold'&&!kitchen){
    theta=L.source?.position.x>5?.29:y<2.6?-1.06:1.29
  }
  const rotate=clamp(Math.atan2(Math.sin(yaw-L.angle),Math.cos(yaw-L.angle)),-1.05,1.05)
  theta-=win?clamp(rotate,-.94,.18):rotate
  const level=clamp(pitch-L.upper,-.58,.42)
- const h=sofa?4.33-.13*r:win?4.21:4.22
+ const h=sofa?4.236-.125*r:win?4.09:4.131
  poseLook.set(root.position.x,h,root.position.z+(win?.14:0))
  if(sofa)poseLook.z-=.29*r
  const width=wide?1:cam.aspect<.82?.94:.97
@@ -6850,7 +6930,7 @@ function lifeCamera(root){
  const dx=Math.sin(theta),dz=Math.cos(theta)
  let arm=distance*width
  const rayH=(3.4+high-h)/arm
- arm=Math.max(.62,boomClear(poseLook.x,h+.16,poseLook.z,dx,rayH,dz,arm))
+ arm=Math.max(.62,boomClear(poseLook.x,sofa?Math.max(4.41,h+.16):h+.16,poseLook.z,dx,rayH,dz,arm))
  poseEye.set(poseLook.x+dx*arm,h+rayH*arm,poseLook.z+dz*arm)
  homeEye.copy(cam.position);homeQ.copy(cam.quaternion)
  cam.position.copy(poseEye);cam.lookAt(poseLook)
