@@ -4936,6 +4936,13 @@ function cull(camera){
  camera.updateMatrixWorld()
  cone.setFromProjectionMatrix(clipMatrix.multiplyMatrices(camera.projectionMatrix,camera.matrixWorldInverse))
  const blankWall=heightHint>3.25&&!vehicle&&camera.position.z<-.64&&!upstairsView.some(b=>cone.intersectsBox(b))
+ // From the upper floor, omit traffic below the sill even on wide lenses.
+ if(camera===cam&&heightHint>3.26&&!vehicle&&camera.position.z<-.45){
+  const depth=-camera.position.z
+  const passesSill=(h,z)=>(camera.position.y*z+h*depth)/(z+depth)>3.92
+  if(units&&units.car.visible&&(blankWall||!passesSill(2.18,carState.z+2.8)))units.car.visible=false
+  if(zones.taxi&&zones.taxi.visible&&(blankWall||!passesSill(2.22,11.2)))zones.taxi.visible=false
+ }
  for(let group of Object.values(zones))if(group.visible){
   if((group===zones.lab&&camera.position.z>-5.25&&!cone.intersectsBox(kitchenDoor))||blankWall&&(group===zones.trees||group===zones.opposite||group===zones.taxi||group===zones.street)){
    for(let m of group.children)m.visible=false
@@ -6081,6 +6088,8 @@ function viewTick(dt){
 
 ;
 const glyph={
+ rise:'M5 11l7-7 7 7M12 4v13M5 21h14',sun:'M7 12a5 5 0 1 0 10 0 5 5 0 1 0-10 0M12 2v2m0 16v2M2 12h2m16 0h2M5 5l1.5 1.5m11 11 1.5 1.5M5 19l1.5-1.5m11-11L19 5',
+
  sofa:'M5 10V6Q5 4 7 4H17Q19 4 19 6V10M5 18H3V12a2 2 0 0 1 4 0v2h10v-2a2 2 0 0 1 4 0v6H5m0 0v2m14-2v2',
  more:'M5 12a1 1 0 1 0 0 .1M12 12a1 1 0 1 0 0 .1M19 12a1 1 0 1 0 0 .1',
  rain:'M4 4h16v16H4zM12 4v16M4 11h16M8 7l-1 2m10 4-1 3',
@@ -6319,7 +6328,7 @@ window.addEventListener('pagehide',resetPad)
 // Life in 221B. World-space positions are separate from the walking capsule.
 // Every performance has an entry and a reversible exit back to reachable ground.
 const life={mode:'',amount:0,age:0,leaving:false,after:null,source:null,carry:0,grip:V(),width:.13,
- sleep:false,curl:0,sip:0,seat:0,lean:0,hop:0,blink:0,reach:0,angle:0,upper:0,py:0,until:0}
+ sleep:false,curl:0,sip:0,seat:0,lean:0,hop:0,reach:0,angle:0,upper:0}
 const ll=T.MathUtils.lerp,ease=T.MathUtils.smootherstep,unitTime=t=>ease(t,0,1)
 const presentation=node(scene),presentPoint=V(),beginPoint=V(),restQ=new T.Quaternion(),targetQ=new T.Quaternion()
 presentation.visible=false
@@ -6378,12 +6387,12 @@ function takeBite(){
 function startLife(mode,prop){
  if(vehicle||life.mode)return
  closePanel();resetPad();auto=null;walking=0
- const dir=mode==='window'?0:mode==='sofa'?pi/2:mode==='meal'?-pi/2:prop?Math.atan2(prop.position.x-x,prop.position.z+y):face
+ const dir=mode==='puddle'?-.32:mode==='window'?0:mode==='sofa'?pi/2:mode==='meal'?-pi/2:prop?Math.atan2(prop.position.x-x,prop.position.z+y):face
  Object.assign(life,{mode,age:0,amount:0,origin:face,dir,leaving:false,after:null,angle:yaw,upper:pitch,
-    sleep:false,curl:0,seat:0,lean:0,hop:0,drink:-1,food:-1,bounce:false,wait:0,shake:0,reach:0})
+    sleep:false,curl:0,seat:0,lean:0,hop:0,drink:-1,food:-1,bounce:false,reach:0})
  if(mode==='hold')carryProp(prop)
  if(mode==='meal')takeBite()
- if(mode==='puddle')life.duration=1.48
+ if(mode==='puddle'){life.duration=1.48;clearTimeout(toastTimer);$('notice').hidden=true}
  modeLabel=''
 }
 function finishLife(after){
@@ -6609,6 +6618,7 @@ function wetWalk(dt){
  water.updateMatrixWorld(true)
 }
 
+if(location.hostname.endsWith('.netlify.app')||document.getElementById('nl-badge-frame'))document.documentElement.classList.add('host-credit')
 const drawer=$('drawer'),more=$('more')
 function showTools(on){drawer.hidden=!on;more.setAttribute('aria-expanded',String(on))}
 more.onclick=()=>showTools(drawer.hidden)
@@ -6624,9 +6634,9 @@ function lifeAction(key){
   sofa:['坐沙发','sofa',()=>walkToLife('sofa')],
   window:['看雨','rain',()=>walkToLife('window')],
   puddle:['踩水','water',()=>startLife('puddle')],
-  stand:['起身','up',()=>finishLife()],
+  stand:['起身','rise',()=>finishLife()],
   leave:['离开','exit',()=>finishLife()],
-  awake:['醒来','up',nap],
+  awake:['醒来','sun',nap],
   put:['放回','back',()=>finishLife()],
   taste:[dinner===3?'再来一份':['吃吐司','吃煎蛋','喝红茶'][dinner],'cup',takeBite],
   look:['细看','search',()=>{if(L.source)inspect(L.source)}],
@@ -6911,7 +6921,7 @@ function maskScene(){
  localShade()
  let outside=!!vehicle||y<.31,upper=!vehicle&&heightHint>1.55,atDoor=!vehicle&&heightHint<2.3&&y>-3
  if(cam.position.z>0){fireSheet.visible=false;glassFace.visible=false}
- if(stairSet)stairSet.visible=!vehicle&&y>-2.4&&(heightHint<3.36||y>3.6)
+ if(stairSet)stairSet.visible=!vehicle&&y>-2.4&&(heightHint<3.36||y>3.1&&x<3.4&&cam.position.z< -3.6)
  if(zones.house)zones.house.visible=!vehicle&&(y>-.4||door>.01)
  if(zones.parlour)zones.parlour.visible=upper||outside&&!vehicle&&pitch>.17&&Math.cos(yaw)>-.16
  facadeInserts.visible=outside;curtainLeft.visible=curtainRight.visible=outside&&!zones.parlour?.visible;
